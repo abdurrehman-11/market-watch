@@ -230,6 +230,48 @@ export interface ErrorResponse {
   status_code: number
 }
 
+export interface Profile {
+  name: string | null
+  website: string | null
+  industry: string | null
+  location: string | null
+  created_at: string | null
+}
+
+export interface ProfileUpdate {
+  name?: string
+  website?: string
+  industry?: string
+  location?: string
+}
+
+export interface IntegrationStatus {
+  name: string
+  configured: boolean
+  description: string
+}
+
+export interface IntegrationStatusResponse {
+  integrations: IntegrationStatus[]
+}
+
+export interface ScanSettingsResponse {
+  max_competitors_per_run: number
+  max_pages_per_competitor: number
+  default_cron: string
+}
+
+export interface ExportData {
+  business: Record<string, unknown>
+  competitors: Record<string, unknown>[]
+  monitors: Record<string, unknown>[]
+  scans: Record<string, unknown>[]
+  snapshots: Record<string, unknown>[]
+  changes: Record<string, unknown>[]
+  insights: Record<string, unknown>[]
+  exported_at: string
+}
+
 export const api = {
   businesses: {
     list: () => request<Business[]>('/businesses'),
@@ -259,5 +301,12 @@ export const api = {
     search: (data: SearchRequest) => request<SearchResponse>('/olostep/search', { method: 'POST', body: JSON.stringify(data) }),
     map: (data: MapRequest) => request<MapResponse>('/olostep/map', { method: 'POST', body: JSON.stringify(data) }),
     scrape: (data: ScrapeRequest) => request<ScrapeResponse>('/olostep/scrape', { method: 'POST', body: JSON.stringify(data) }),
+  },
+  settings: {
+    getProfile: () => request<Profile>('/settings/profile'),
+    updateProfile: (data: ProfileUpdate) => request<Profile>('/settings/profile', { method: 'PATCH', body: JSON.stringify(data) }),
+    getIntegrations: () => request<IntegrationStatusResponse>('/settings/integrations'),
+    getScanSettings: () => request<ScanSettingsResponse>('/settings/scan'),
+    exportData: () => request<ExportData>('/settings/export'),
   },
 }

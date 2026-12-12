@@ -32,6 +32,16 @@ class Settings(BaseSettings):
     host: str = "0.0.0.0"
     port: int = 8000
 
+    @field_validator("debug")
+    @classmethod
+    def validate_debug(cls, v: bool) -> bool:
+        # Warn if debug is enabled in production
+        import os
+        if v and os.getenv("RENDER") == "true":
+            import warnings
+            warnings.warn("DEBUG mode is enabled in production environment", RuntimeWarning)
+        return v
+
     @field_validator("allowed_origins")
     @classmethod
     def parse_allowed_origins(cls, v: str) -> List[str]:

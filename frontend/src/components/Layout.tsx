@@ -2,10 +2,14 @@ import { useState, useEffect } from 'react'
 import { Outlet } from 'react-router-dom'
 import { Sidebar } from './Sidebar'
 import { clsx } from 'clsx'
+import { api } from '@/lib/api'
 
 export function Layout() {
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false)
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false)
+  const [profileName, setProfileName] = useState('Market Watch User')
+  const [profileEmail, setProfileEmail] = useState('admin@marketwatch.app')
+  const [profileLoaded, setProfileLoaded] = useState(false)
 
   useEffect(() => {
     const handleResize = () => {
@@ -15,6 +19,24 @@ export function Layout() {
     }
     window.addEventListener('resize', handleResize)
     return () => window.removeEventListener('resize', handleResize)
+  }, [])
+
+  useEffect(() => {
+    const fetchProfile = async () => {
+      try {
+        const profile = await api.settings.getProfile()
+        if (profile.name) {
+          setProfileName(profile.name)
+        }
+        // Use a generic email since we don't have user accounts
+        setProfileEmail('marketwatch.app')
+      } catch (error) {
+        console.warn('Failed to load profile:', error)
+      } finally {
+        setProfileLoaded(true)
+      }
+    }
+    fetchProfile()
   }, [])
 
   const toggleSidebar = () => {
@@ -30,6 +52,8 @@ export function Layout() {
       <Sidebar
         isCollapsed={isSidebarCollapsed || isMobileMenuOpen}
         onToggle={toggleSidebar}
+        profileName={profileLoaded ? profileName : 'Loading...'}
+        profileEmail={profileLoaded ? profileEmail : ''}
       />
       
       <div
@@ -57,15 +81,15 @@ export function Layout() {
         <main className="lg:pt-0" role="main">
           <Outlet />
         </main>
-      </div>
 
-      {isMobileMenuOpen && (
-        <div
-          className="fixed inset-0 z-40 bg-black/50 lg:hidden"
-          onClick={() => setIsMobileMenuOpen(false)}
-          aria-hidden="true"
-        />
-      )}
+        {isMobileMenuOpen && (
+          <div
+            className="fixed inset-0 z-40 bg-black/50 lg:hidden"
+            onClick={() => setIsMobileMenuOpen(false)}
+            aria-hidden="true"
+          />
+        )}
+      </div>
     </div>
   )
 }

@@ -13,6 +13,8 @@ import { clsx } from 'clsx'
 interface SidebarProps {
   isCollapsed?: boolean
   onToggle?: () => void
+  profileName?: string
+  profileEmail?: string
 }
 
 const navigation = [
@@ -23,7 +25,7 @@ const navigation = [
   { name: 'Settings', href: '/settings', icon: Settings },
 ]
 
-export function Sidebar({ isCollapsed = false, onToggle }: SidebarProps) {
+export function Sidebar({ isCollapsed = false, onToggle, profileName = 'Market Watch User', profileEmail = 'admin@marketwatch.app' }: SidebarProps) {
   const location = useLocation()
 
   return (
@@ -83,8 +85,8 @@ export function Sidebar({ isCollapsed = false, onToggle }: SidebarProps) {
               <span className="text-purple-300 font-medium text-sm">MW</span>
             </div>
             <div className="flex-1 min-w-0">
-              <p className="text-sm font-medium text-white truncate">Market Watch User</p>
-              <p className="text-xs text-slate-400 truncate">admin@marketwatch.app</p>
+              <p className="text-sm font-medium text-white truncate">{profileName}</p>
+              <p className="text-xs text-slate-400 truncate">{profileEmail}</p>
             </div>
           </div>
         </div>
