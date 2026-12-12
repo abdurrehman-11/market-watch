@@ -13,9 +13,11 @@ from app.models.base import (
     ScanRun,
     ProductSnapshot,
     ScanStatus,
+    Change,
 )
 from app.services.olostep import map_website, scrape_page, OlostepError
 from app.services.product_extraction import extract_product_from_scrape
+from app.services.ai_insights import generate_insight_for_change
 
 logger = logging.getLogger(__name__)
 
@@ -119,7 +121,7 @@ class ScanService:
             await self.session.flush()
             scan_run.pages_scraped = scrape_count
 
-            changes_detected = await self._detect_changes(scan_run, all_snapshots)
+            changes_detected = await self._detect_and_record_changes(scan_run, all_snapshots)
             scan_run.changes_detected = changes_detected
 
             scan_run.status = ScanStatus.COMPLETED if changes_detected >= 0 else ScanStatus.PARTIAL
@@ -185,8 +187,9 @@ class ScanService:
             raw_data=None,
         )
 
-    async def _detect_changes(self, scan_run: ScanRun, new_snapshots: list[ProductSnapshot]) -> int:
+    async def _detect_and_record_changes(self, scan_run: ScanRun, new_snapshots: list[ProductSnapshot]) -> int:
         changes_detected = 0
+        created_changes = []
 
         for snapshot in new_snapshots:
             if not snapshot.product_name or not snapshot.price:
@@ -214,20 +217,72 @@ class ScanService:
                 prev_price = Decimal(previous.price) if previous.price else None
                 curr_price = Decimal(snapshot.price) if snapshot.price else None
 
+                price_changed = False
+                availability_changed = False
+                field_changed = None
+                old_value = None
+                new_value = None
+                diff_text = ""
+
                 if prev_price and curr_price:
                     if curr_price > prev_price:
                         logger.info(f"Price increase: {snapshot.product_name} {prev_price} -> {curr_price}")
+                        price_changed = True
+                        field_changed = "price"
+                        old_value = str(prev_price)
+                        new_value = str(curr_price)
+                        diff_text = f"Price increased from {prev_price} to {curr_price} {snapshot.currency or ''}"
                         changes_detected += 1
                     elif curr_price < prev_price:
                         logger.info(f"Price decrease: {snapshot.product_name} {prev_price} -> {curr_price}")
+                        price_changed = True
+                        field_changed = "price"
+                        old_value = str(prev_price)
+                        new_value = str(curr_price)
+                        diff_text = f"Price decreased from {prev_price} to {curr_price} {snapshot.currency or ''}"
                         changes_detected += 1
 
                 if previous.availability != snapshot.availability:
                     logger.info(f"Availability change: {snapshot.product_name} {previous.availability} -> {snapshot.availability}")
+                    availability_changed = True
+                    if not field_changed:
+                        field_changed = "availability"
+                        old_value = previous.availability
+                        new_value = snapshot.availability
+                    diff_text = f"Availability changed from {previous.availability} to {snapshot.availability}"
                     changes_detected += 1
+
+                if price_changed or availability_changed:
+                    # Find a monitor for this competitor to associate with the change
+                    from app.models.base import Monitor
+                    monitor_stmt = select(Monitor).where(
+                        Monitor.competitor_id == snapshot.competitor_id,
+                        Monitor.business_id == scan_run.business_id,
+                    ).limit(1)
+                    monitor_result = await self.session.execute(monitor_stmt)
+                    monitor = monitor_result.scalar_one_or_none()
+
+                    if monitor:
+                        change = Change(
+                            monitor_id=monitor.id,
+                            field=field_changed,
+                            old_value=old_value,
+                            new_value=new_value,
+                            diff=diff_text,
+                        )
+                        self.session.add(change)
+                        await self.session.flush()
+                        created_changes.append(change)
 
             except Exception as e:
                 logger.error(f"Error comparing prices for {snapshot.product_name}: {str(e)}")
+
+        # Generate AI insights for created changes
+        for change in created_changes:
+            try:
+                await generate_insight_for_change(self.session, change)
+            except Exception as e:
+                logger.warning(f"Failed to generate insight for change {change.id}: {e}")
 
         return changes_detected
 

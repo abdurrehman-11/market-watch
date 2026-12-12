@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useCallback } from 'react'
 import { 
   Loader2, 
   Users, 
@@ -7,10 +7,15 @@ import {
   RefreshCw,
   MinusCircle,
   CheckCircle,
-  XCircle
+  XCircle,
+  Plus,
+  ExternalLink,
+  AlertCircle,
+  Save,
+  X
 } from 'lucide-react'
 import { clsx } from 'clsx'
-import { api, Competitor, ProductSnapshot } from '../lib/api'
+import { api, Competitor, ProductSnapshot, CompetitorCreate } from '../lib/api'
 import { EmptyState } from '../components/EmptyState'
 
 export default function Competitors() {
@@ -23,8 +28,14 @@ export default function Competitors() {
   const [discoverQuery, setDiscoverQuery] = useState('')
   const [discoverResults, setDiscoverResults] = useState<any[]>([])
   const [discoverError, setDiscoverError] = useState<string | null>(null)
+  const [selectedResult, setSelectedResult] = useState<any | null>(null)
+  const [isAdding, setIsAdding] = useState(false)
+  const [addError, setAddError] = useState<string | null>(null)
+  const [addSuccess, setAddSuccess] = useState<string | null>(null)
+  const [editName, setEditName] = useState('')
+  const [editWebsite, setEditWebsite] = useState('')
 
-  const fetchData = async () => {
+  const fetchData = useCallback(async () => {
     try {
       setIsLoading(true)
       setError(null)
@@ -39,17 +50,19 @@ export default function Competitors() {
     } finally {
       setIsLoading(false)
     }
-  }
+  }, [])
 
   useEffect(() => {
     fetchData()
-  }, [])
+  }, [fetchData])
 
   const handleDiscover = async (e: React.FormEvent) => {
     e.preventDefault()
     if (!discoverQuery.trim()) return
 
     setDiscoverError(null)
+    setDiscoverResults([])
+    setSelectedResult(null)
     try {
       setIsDiscovering(true)
       const result = await api.competitors.discover({
@@ -61,6 +74,97 @@ export default function Competitors() {
       setDiscoverError(err instanceof Error ? err.message : 'Failed to discover competitors')
     } finally {
       setIsDiscovering(false)
+    }
+  }
+
+  const isLikelyCompetitor = (url: string, title?: string, description?: string) => {
+    const urlLower = url.toLowerCase()
+    const titleLower = (title || '').toLowerCase()
+    const descLower = (description || '').toLowerCase()
+    
+    // Known non-competitor patterns
+    const nonCompetitorPatterns = [
+      'facebook.com', 'twitter.com', 'x.com', 'instagram.com', 'linkedin.com',
+      'youtube.com', 'tiktok.com', 'pinterest.com', 'reddit.com',
+      'wikipedia.org', 'github.com', 'gitlab.com', 'bitbucket.org',
+      'medium.com', 'substack.com', 'wordpress.com', 'blogspot.com',
+      'yelp.com', 'angie', 'homeadvisor', 'thumbtack', 'porch.com',
+      'crunchbase.com', 'pitchbook.com', 'cbinsights.com',
+      'amazon.com', 'ebay.com', 'etsy.com', 'shopify.com', 'bigcommerce.com',
+      'google.com', 'bing.com', 'yahoo.com', 'duckduckgo.com',
+      'privacy policy', 'terms of service', 'cookie policy', 'legal notice',
+      'directory', 'listing', 'yellow pages', 'white pages',
+      'press release', 'news article', 'blog post', 'case study',
+      'about us', 'contact us', 'careers', 'jobs', 'hiring'
+    ]
+    
+    for (const pattern of nonCompetitorPatterns) {
+      if (urlLower.includes(pattern) || titleLower.includes(pattern) || descLower.includes(pattern)) {
+        return false
+      }
+    }
+    
+    // Positive indicators
+    const competitorPatterns = [
+      'shop', 'store', 'buy', 'cart', 'checkout', 'product', 'catalog',
+      'pricing', 'plans', 'features', 'solutions', 'services', 'enterprise',
+      'demo', 'trial', 'signup', 'register', 'login', 'account'
+    ]
+    
+    for (const pattern of competitorPatterns) {
+      if (urlLower.includes(pattern) || titleLower.includes(pattern) || descLower.includes(pattern)) {
+        return true
+      }
+    }
+    
+    return true // Default to true if no clear signals
+  }
+
+  const handleSelectResult = (result: any) => {
+    setSelectedResult(result)
+    setEditName(result.title || '')
+    setEditWebsite(result.url || '')
+    setAddError(null)
+    setAddSuccess(null)
+  }
+
+  const handleAddCompetitor = async (e: React.FormEvent) => {
+    e.preventDefault()
+    if (!selectedResult || !editName.trim() || !editWebsite.trim()) return
+
+    setAddError(null)
+    setAddSuccess(null)
+    try {
+      setIsAdding(true)
+      const competitorData: CompetitorCreate = {
+        business_id: competitors[0]?.business_id || '', // Will need to get from context
+        name: editName.trim(),
+        website: editWebsite.trim(),
+        source: 'olostep_search',
+      }
+      
+      // Get the first business ID from the API
+      const businesses = await api.businesses.list()
+      if (businesses.length === 0) {
+        throw new Error('No business found. Please create a business first.')
+      }
+      competitorData.business_id = businesses[0].id
+      
+      await api.competitors.create(competitorData)
+      setAddSuccess('Competitor added successfully!')
+      setSelectedResult(null)
+      setEditName('')
+      setEditWebsite('')
+      await fetchData()
+    } catch (err) {
+      const message = err instanceof Error ? err.message : 'Failed to add competitor'
+      if (message.includes('409') || message.includes('already exists')) {
+        setAddError('A competitor with this website already exists for this business.')
+      } else {
+        setAddError(message)
+      }
+    } finally {
+      setIsAdding(false)
     }
   }
 
@@ -121,7 +225,7 @@ export default function Competitors() {
           </p>
         </div>
         <button
-          onClick={() => setShowDiscoverModal(true)}
+          onClick={() => { setShowDiscoverModal(true); setDiscoverQuery(''); setDiscoverResults([]); setSelectedResult(null); }}
           className="flex items-center gap-2 px-4 py-2 bg-purple-600 text-white text-sm font-medium rounded-lg hover:bg-purple-700 transition-colors"
         >
           <Search className="w-4 h-4" />
@@ -136,7 +240,7 @@ export default function Competitors() {
           description="Discover competitors using the Olostep search API to start monitoring."
           action={{
             label: 'Discover Competitors',
-            onClick: () => setShowDiscoverModal(true),
+            onClick: () => { setShowDiscoverModal(true); setDiscoverQuery(''); setDiscoverResults([]); setSelectedResult(null); },
           }}
         />
       ) : (
@@ -230,12 +334,12 @@ export default function Competitors() {
       )}
 
       {showDiscoverModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50" onClick={() => setShowDiscoverModal(false)}>
-          <div className="bg-white rounded-xl p-6 w-full max-w-2xl max-h-[80vh] overflow-y-auto" onClick={e => e.stopPropagation()}>
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50" onClick={() => { setShowDiscoverModal(false); setDiscoverResults([]); setSelectedResult(null); }}>
+          <div className="bg-white rounded-xl p-6 w-full max-w-3xl max-h-[90vh] overflow-y-auto" onClick={e => e.stopPropagation()}>
             <div className="flex items-center justify-between mb-4">
               <h2 className="text-xl font-semibold text-slate-900">Discover Competitors</h2>
-              <button onClick={() => setShowDiscoverModal(false)} className="text-slate-500 hover:text-slate-700">
-                ✕
+              <button onClick={() => { setShowDiscoverModal(false); setDiscoverResults([]); setSelectedResult(null); }} className="text-slate-500 hover:text-slate-700">
+                <X className="w-5 h-5" />
               </button>
             </div>
             
@@ -265,16 +369,114 @@ export default function Competitors() {
               </div>
             )}
 
-            {discoverResults.length > 0 && (
+            {selectedResult && (
+              <div className="space-y-4">
+                <div className="p-4 bg-slate-50 border border-slate-200 rounded-lg">
+                  <div className="flex items-center justify-between mb-3">
+                    <h3 className="font-medium text-slate-900">Add Competitor</h3>
+                    <button onClick={() => setSelectedResult(null)} className="text-slate-500 hover:text-slate-700">
+                      <X className="w-5 h-5" />
+                    </button>
+                  </div>
+                  
+                  {!isLikelyCompetitor(selectedResult.url, selectedResult.title, selectedResult.description) && (
+                    <div className="mb-3 p-3 bg-amber-50 border border-amber-200 text-amber-700 text-sm rounded-lg flex items-start gap-2">
+                      <AlertCircle className="w-5 h-5 flex-shrink-0 mt-0.5" />
+                      <span>
+                        <strong>Warning:</strong> This result may not be a direct competitor website. 
+                        It appears to be a directory listing, social media page, article, or other non-commerce page. 
+                        Please verify before adding.
+                      </span>
+                    </div>
+                  )}
+
+                  <form onSubmit={handleAddCompetitor} className="space-y-3">
+                    <div>
+                      <label htmlFor="editName" className="block text-sm font-medium text-slate-700 mb-1">Competitor Name</label>
+                      <input
+                        type="text"
+                        id="editName"
+                        value={editName}
+                        onChange={e => setEditName(e.target.value)}
+                        placeholder="Enter competitor name"
+                        className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent"
+                        disabled={isAdding}
+                      />
+                    </div>
+                    <div>
+                      <label htmlFor="editWebsite" className="block text-sm font-medium text-slate-700 mb-1">Website URL</label>
+                      <div className="flex items-center gap-2">
+                        <input
+                          type="url"
+                          id="editWebsite"
+                          value={editWebsite}
+                          onChange={e => setEditWebsite(e.target.value)}
+                          placeholder="https://example.com"
+                          className="flex-1 px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent"
+                          disabled={isAdding}
+                        />
+                        <a href={selectedResult.url} target="_blank" rel="noopener noreferrer" className="text-slate-500 hover:text-purple-600" title="Open original result">
+                          <ExternalLink className="w-5 h-5" />
+                        </a>
+                      </div>
+                    </div>
+                    
+                    {addError && (
+                      <div className="p-3 bg-red-50 border border-red-200 text-red-700 text-sm rounded-lg">
+                        {addError}
+                      </div>
+                    )}
+                    
+                    {addSuccess && (
+                      <div className="p-3 bg-green-50 border border-green-200 text-green-700 text-sm rounded-lg">
+                        {addSuccess}
+                      </div>
+                    )}
+
+                    <div className="flex justify-end gap-3 pt-2">
+                      <button
+                        type="button"
+                        onClick={() => setSelectedResult(null)}
+                        className="px-4 py-2 text-sm font-medium text-slate-700 bg-slate-100 rounded-lg hover:bg-slate-200 transition-colors"
+                        disabled={isAdding}
+                      >
+                        Cancel
+                      </button>
+                      <button
+                        type="submit"
+                        disabled={isAdding || !editName.trim() || !editWebsite.trim()}
+                        className="flex items-center gap-2 px-4 py-2 text-sm font-medium rounded-lg transition-colors bg-purple-600 text-white hover:bg-purple-700 disabled:opacity-50"
+                      >
+                        {isAdding ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
+                        {isAdding ? 'Adding...' : 'Add Competitor'}
+                      </button>
+                    </div>
+                  </form>
+                </div>
+              </div>
+            )}
+
+            {discoverResults.length > 0 && !selectedResult && (
               <div className="space-y-2">
                 <h3 className="text-sm font-medium text-slate-700">Search Results</h3>
                 {discoverResults.map((result, index) => (
-                  <div key={index} className="p-3 border border-slate-200 rounded-lg hover:bg-slate-50">
-                    <p className="font-medium text-slate-900 truncate">{result.title || result.url}</p>
-                    <p className="text-sm text-slate-500 truncate">{result.url}</p>
-                    {result.description && (
-                      <p className="text-sm text-slate-600 mt-1 line-clamp-2">{result.description}</p>
-                    )}
+                  <div key={index} className="p-3 border border-slate-200 rounded-lg hover:bg-slate-50 cursor-pointer transition-colors" onClick={() => handleSelectResult(result)}>
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="flex-1 min-w-0">
+                        <p className="font-medium text-slate-900 truncate">{result.title || result.url}</p>
+                        <p className="text-sm text-slate-500 truncate">{result.url}</p>
+                        {result.description && (
+                          <p className="text-sm text-slate-600 mt-1 line-clamp-2">{result.description}</p>
+                        )}
+                      </div>
+                      <button
+                        onClick={(e) => { e.stopPropagation(); handleSelectResult(result); }}
+                        className="flex-shrink-0 px-3 py-1.5 text-sm font-medium text-purple-600 bg-purple-50 rounded-lg hover:bg-purple-100 transition-colors"
+                      >
+                        <Plus className="w-4 h-4 inline mr-1" />
+                        Add
+                      </button>
+                    </div>
                   </div>
                 ))}
               </div>
@@ -282,7 +484,7 @@ export default function Competitors() {
 
             <div className="mt-6 flex justify-end gap-3">
               <button
-                onClick={() => setShowDiscoverModal(false)}
+                onClick={() => { setShowDiscoverModal(false); setDiscoverResults([]); setSelectedResult(null); }}
                 className="px-4 py-2 text-sm font-medium text-slate-700 bg-slate-100 rounded-lg hover:bg-slate-200 transition-colors"
               >
                 Close

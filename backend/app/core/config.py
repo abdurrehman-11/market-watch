@@ -16,10 +16,17 @@ class Settings(BaseSettings):
     olostep_api_key: str | None = None
     olostep_base_url: str = "https://api.olostep.com"
 
+    # LLM Provider
+    llm_provider: str = "openai"  # "openai" or "gemini"
+
     # OpenAI-compatible LLM
     openai_api_key: str | None = None
     openai_base_url: str | None = None
     openai_model: str = "gpt-4o-mini"
+
+    # Gemini LLM
+    gemini_api_key: str | None = None
+    gemini_model: str = "gemini-3.8-flash"
 
     # Telegram
     telegram_bot_token: str | None = None
@@ -55,6 +62,13 @@ class Settings(BaseSettings):
             return v.replace("postgresql://", "postgresql+asyncpg://", 1)
         if v.startswith("postgres://"):
             return v.replace("postgres://", "postgresql+asyncpg://", 1)
+        return v
+
+    @field_validator("llm_provider")
+    @classmethod
+    def validate_llm_provider(cls, v: str) -> str:
+        if v not in ("openai", "gemini"):
+            raise ValueError("llm_provider must be 'openai' or 'gemini'")
         return v
 
     model_config = {

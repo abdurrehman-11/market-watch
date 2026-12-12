@@ -43,6 +43,8 @@ __all__ = [
     "Change",
     "InsightBase",
     "Insight",
+    "InsightGenerate",
+    "InsightGenerateResponse",
     "ScanRun",
     "ScanRunResponse",
     "ScanResult",
@@ -64,6 +66,17 @@ __all__ = [
     "ScanStatus",
     "ProductSnapshot",
 ]
+
+
+class InsightGenerate(BaseModel):
+    business_id: uuid.UUID
+    change_ids: Optional[list[uuid.UUID]] = None
+    generate_strategic: bool = True
+
+
+class InsightGenerateResponse(BaseModel):
+    insights_created: int
+    insight_ids: list[uuid.UUID]
 
 
 class BusinessBase(BaseModel):
@@ -140,10 +153,15 @@ class Change(ChangeBase):
 
 
 class InsightBase(BaseModel):
-    change_id: uuid.UUID
+    business_id: uuid.UUID
+    change_id: Optional[uuid.UUID] = None
+    title: str
     explanation: str
+    category: str = "strategic_recommendation"
     severity: str = "low"
     actionable: bool = False
+    confidence: float = 0.5
+    evidence_refs: Optional[dict] = None
 
 
 class Insight(InsightBase):

@@ -1,11 +1,11 @@
 import pytest
-from httpx import AsyncClient
+from httpx import AsyncClient, ASGITransport
 from app.main import app
 
 
 @pytest.mark.asyncio
 async def test_get_integration_status():
-    async with AsyncClient(app=app, base_url="http://test") as client:
+    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
         response = await client.get("/api/v1/settings/integrations")
     assert response.status_code == 200
     data = response.json()
@@ -24,7 +24,7 @@ async def test_get_integration_status():
 
 @pytest.mark.asyncio
 async def test_get_scan_settings():
-    async with AsyncClient(app=app, base_url="http://test") as client:
+    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
         response = await client.get("/api/v1/settings/scan")
     assert response.status_code == 200
     data = response.json()
@@ -35,7 +35,7 @@ async def test_get_scan_settings():
 
 @pytest.mark.asyncio
 async def test_get_profile_no_business():
-    async with AsyncClient(app=app, base_url="http://test") as client:
+    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
         response = await client.get("/api/v1/settings/profile")
     assert response.status_code == 200
     data = response.json()
@@ -46,8 +46,32 @@ async def test_get_profile_no_business():
 
 
 @pytest.mark.asyncio
+async def test_get_profile_existing_business():
+    """Regression test: profile endpoint should return existing business data."""
+    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
+        # Create a business first
+        create_resp = await client.post("/api/v1/businesses", json={
+            "name": "Existing Business",
+            "website": "https://existing.com",
+            "industry": "Retail",
+            "location": "London"
+        })
+        assert create_resp.status_code == 201
+        
+        # Get profile - should return the business we just created
+        profile_resp = await client.get("/api/v1/settings/profile")
+        assert profile_resp.status_code == 200
+        data = profile_resp.json()
+        assert data["name"] == "Existing Business"
+        assert data["website"] == "https://existing.com"
+        assert data["industry"] == "Retail"
+        assert data["location"] == "London"
+        assert data["created_at"] is not None
+
+
+@pytest.mark.asyncio
 async def test_update_profile_creates_business():
-    async with AsyncClient(app=app, base_url="http://test") as client:
+    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
         # First create a business
         create_resp = await client.post("/api/v1/businesses", json={
             "name": "Test Business",
@@ -73,7 +97,7 @@ async def test_update_profile_creates_business():
 
 @pytest.mark.asyncio
 async def test_update_profile_validation_empty_name():
-    async with AsyncClient(app=app, base_url="http://test") as client:
+    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
         # Create a business first
         create_resp = await client.post("/api/v1/businesses", json={
             "name": "Test Business",
@@ -90,7 +114,7 @@ async def test_update_profile_validation_empty_name():
 
 @pytest.mark.asyncio
 async def test_update_profile_validation_name_too_long():
-    async with AsyncClient(app=app, base_url="http://test") as client:
+    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
         create_resp = await client.post("/api/v1/businesses", json={"name": "Test"})
         assert create_resp.status_code == 201
         
@@ -103,7 +127,7 @@ async def test_update_profile_validation_name_too_long():
 
 @pytest.mark.asyncio
 async def test_update_profile_validation_industry_too_long():
-    async with AsyncClient(app=app, base_url="http://test") as client:
+    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
         create_resp = await client.post("/api/v1/businesses", json={"name": "Test"})
         assert create_resp.status_code == 201
         
@@ -116,7 +140,7 @@ async def test_update_profile_validation_industry_too_long():
 
 @pytest.mark.asyncio
 async def test_update_profile_validation_location_too_long():
-    async with AsyncClient(app=app, base_url="http://test") as client:
+    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
         create_resp = await client.post("/api/v1/businesses", json={"name": "Test"})
         assert create_resp.status_code == 201
         
@@ -129,7 +153,7 @@ async def test_update_profile_validation_location_too_long():
 
 @pytest.mark.asyncio
 async def test_update_profile_validation_invalid_url():
-    async with AsyncClient(app=app, base_url="http://test") as client:
+    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
         create_resp = await client.post("/api/v1/businesses", json={"name": "Test"})
         assert create_resp.status_code == 201
         
@@ -141,7 +165,7 @@ async def test_update_profile_validation_invalid_url():
 
 @pytest.mark.asyncio
 async def test_export_data():
-    async with AsyncClient(app=app, base_url="http://test") as client:
+    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
         # Create a business first
         create_resp = await client.post("/api/v1/businesses", json={
             "name": "Export Test",
@@ -167,7 +191,7 @@ async def test_export_data():
 @pytest.mark.asyncio
 async def test_delete_account_disabled_returns_501():
     """Account deletion requires authentication - not available in single-user MVP."""
-    async with AsyncClient(app=app, base_url="http://test") as client:
+    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
         create_resp = await client.post("/api/v1/businesses", json={"name": "Delete Test"})
         assert create_resp.status_code == 201
         
@@ -179,7 +203,7 @@ async def test_delete_account_disabled_returns_501():
 @pytest.mark.asyncio
 async def test_business_delete_requires_explicit_id():
     """Business deletion requires explicit ID, not implicit first-business."""
-    async with AsyncClient(app=app, base_url="http://test") as client:
+    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
         # Create two businesses
         create1 = await client.post("/api/v1/businesses", json={"name": "Business 1"})
         assert create1.status_code == 201
@@ -208,7 +232,7 @@ async def test_business_delete_requires_explicit_id():
 @pytest.mark.asyncio
 async def test_settings_endpoints_no_secret_exposure():
     """Ensure no API keys or secrets are exposed in any settings endpoint."""
-    async with AsyncClient(app=app, base_url="http://test") as client:
+    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
         # Test integrations endpoint
         integrations_resp = await client.get("/api/v1/settings/integrations")
         assert integrations_resp.status_code == 200

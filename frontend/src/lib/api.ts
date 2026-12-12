@@ -76,11 +76,27 @@ export interface Change {
 
 export interface Insight {
   id: string
-  change_id: string
+  business_id: string
+  change_id: string | null
+  title: string
   explanation: string
-  severity: string
+  category: string
+  severity: 'low' | 'medium' | 'high'
   actionable: boolean
+  confidence: number
+  evidence_refs: Record<string, unknown> | null
   created_at: string
+}
+
+export interface InsightGenerate {
+  business_id: string
+  change_ids?: string[]
+  generate_strategic?: boolean
+}
+
+export interface InsightGenerateResponse {
+  insights_created: number
+  insight_ids: string[]
 }
 
 export interface ScanRun {
@@ -280,6 +296,7 @@ export const api = {
   competitors: {
     list: () => request<Competitor[]>('/competitors'),
     discover: (data: SearchRequest) => request<SearchResponse>('/competitors/discover', { method: 'POST', body: JSON.stringify(data) }),
+    create: (data: CompetitorCreate) => request<Competitor>('/competitors', { method: 'POST', body: JSON.stringify(data) }),
   },
   monitors: {
     list: () => request<Monitor[]>('/monitors'),
@@ -293,6 +310,8 @@ export const api = {
   },
   insights: {
     list: () => request<Insight[]>('/insights'),
+    get: (id: string) => request<Insight>(`/insights/${id}`),
+    generate: (data: InsightGenerate) => request<InsightGenerateResponse>('/insights/generate', { method: 'POST', body: JSON.stringify(data) }),
   },
   snapshots: {
     list: () => request<ProductSnapshot[]>('/snapshots'),

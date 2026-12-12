@@ -76,6 +76,18 @@ class ProfileUpdate(BaseModel):
 async def get_integration_status():
     """Get status of external integrations (without exposing secrets)."""
     settings = get_settings()
+    
+    # Determine LLM provider and check appropriate API key
+    llm_provider = settings.llm_provider
+    if llm_provider == "gemini":
+        llm_configured = bool(settings.gemini_api_key)
+        llm_name = "Google Gemini"
+        llm_description = "LLM for generating insights and recommendations (Gemini 3.8 Flash)"
+    else:
+        llm_configured = bool(settings.openai_api_key)
+        llm_name = "OpenAI"
+        llm_description = "LLM for generating insights and recommendations"
+    
     return IntegrationStatusResponse(integrations=[
         IntegrationStatus(
             name="Olostep",
@@ -83,9 +95,9 @@ async def get_integration_status():
             description="Search, Map, and Scrape APIs for competitor discovery and product extraction"
         ),
         IntegrationStatus(
-            name="OpenAI",
-            configured=bool(settings.openai_api_key),
-            description="LLM for generating insights and recommendations"
+            name=llm_name,
+            configured=llm_configured,
+            description=llm_description
         ),
         IntegrationStatus(
             name="Telegram",

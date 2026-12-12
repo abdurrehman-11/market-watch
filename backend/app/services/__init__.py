@@ -20,6 +20,23 @@ from app.services.olostep import (
 
 from app.services.scan import run_scan, ScanService
 
+from app.services.llm_service import (
+    LLMService,
+    LLMError,
+    LLMResponse,
+    get_llm_service,
+)
+
+from app.services.ai_insights import (
+    AIInsightService,
+    InsightCategory,
+    InsightSeverity,
+    InsightResult,
+    ChangeContext,
+    generate_insight_for_change,
+    generate_strategic_insights,
+)
+
 __all__ = [
     "extract_product_from_scrape",
     "extract_products_from_scrapes",
@@ -37,4 +54,15 @@ __all__ = [
     "get_olostep_client",
     "run_scan",
     "ScanService",
+    "LLMService",
+    "LLMError",
+    "LLMResponse",
+    "get_llm_service",
+    "AIInsightService",
+    "InsightCategory",
+    "InsightSeverity",
+    "InsightResult",
+    "ChangeContext",
+    "generate_insight_for_change",
+    "generate_strategic_insights",
 ]

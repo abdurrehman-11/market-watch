@@ -1,4 +1,5 @@
 import pytest_asyncio
+import pytest
 from uuid import uuid4
 from datetime import datetime
 from unittest.mock import MagicMock, patch
@@ -69,6 +70,7 @@ async def scan_service(session: AsyncSession) -> ScanService:
     return ScanService(session)
 
 
+@pytest.mark.asyncio
 @patch("app.services.scan.map_website")
 @patch("app.services.scan.scrape_page")
 async def test_run_scan_creates_snapshots(
@@ -99,6 +101,7 @@ async def test_run_scan_creates_snapshots(
     assert len(snapshots) >= 1
 
 
+@pytest.mark.asyncio
 @patch("app.services.scan.map_website")
 @patch("app.services.scan.scrape_page")
 async def test_run_scan_detects_price_increase(
@@ -135,6 +138,7 @@ async def test_run_scan_detects_price_increase(
     assert scan_run.changes_detected >= 1
 
 
+@pytest.mark.asyncio
 @patch("app.services.scan.map_website")
 @patch("app.services.scan.scrape_page")
 async def test_run_scan_detects_price_decrease(
@@ -171,6 +175,7 @@ async def test_run_scan_detects_price_decrease(
     assert scan_run.changes_detected >= 1
 
 
+@pytest.mark.asyncio
 @patch("app.services.scan.map_website")
 @patch("app.services.scan.scrape_page")
 async def test_run_scan_detects_availability_transition(
@@ -207,6 +212,7 @@ async def test_run_scan_detects_availability_transition(
     assert scan_run.changes_detected >= 1
 
 
+@pytest.mark.asyncio
 @patch("app.services.scan.map_website")
 @patch("app.services.scan.scrape_page")
 async def test_run_scan_different_currency_not_compared(
@@ -243,6 +249,7 @@ async def test_run_scan_different_currency_not_compared(
     assert scan_run.changes_detected == 0
 
 
+@pytest.mark.asyncio
 @patch("app.services.scan.map_website")
 @patch("app.services.scan.scrape_page")
 async def test_run_scan_respects_scrape_limit(
@@ -262,6 +269,7 @@ async def test_run_scan_respects_scrape_limit(
     assert scan_run.pages_scraped <= 10
 
 
+@pytest.mark.asyncio
 @patch("app.services.scan.map_website")
 @patch("app.services.scan.scrape_page")
 async def test_run_scan_prevents_duplicate_urls(
@@ -284,6 +292,7 @@ async def test_run_scan_prevents_duplicate_urls(
     assert mock_scrape.call_count == 2
 
 
+@pytest.mark.asyncio
 @patch("app.services.scan.map_website")
 @patch("app.services.scan.scrape_page")
 async def test_run_scan_continues_on_scrape_failure(
@@ -313,6 +322,7 @@ async def test_run_scan_continues_on_scrape_failure(
     assert scan_run.pages_scraped == 1
 
 
+@pytest.mark.asyncio
 async def test_run_scan_no_competitors(scan_service, test_business):
     scan_run = await scan_service.run_scan(test_business.id)
     

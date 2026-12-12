@@ -128,10 +128,16 @@ class Insight(Base):
     __tablename__ = "insights"
 
     id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
-    change_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("changes.id", ondelete="CASCADE"))
+    change_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("changes.id", ondelete="CASCADE"), nullable=True)
+    business_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("businesses.id", ondelete="CASCADE"))
+    title: Mapped[str] = mapped_column(String(200), nullable=False)
     explanation: Mapped[str] = mapped_column(Text, nullable=False)
+    category: Mapped[str] = mapped_column(String(50), default="strategic_recommendation")
     severity: Mapped[str] = mapped_column(String(20), default="low")
     actionable: Mapped[bool] = mapped_column(default=False)
+    confidence: Mapped[float] = mapped_column(default=0.5)
+    evidence_refs: Mapped[dict | None] = mapped_column(JSON, nullable=True)
     created_at: Mapped[object] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
-    change: Mapped["Change"] = relationship(back_populates="insight")
+    change: Mapped["Change | None"] = relationship(back_populates="insight")
+    business: Mapped["Business"] = relationship()

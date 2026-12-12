@@ -11,10 +11,11 @@ import {
   RefreshCw,
   Users,
   DollarSign,
-  Clock
+  Clock,
+  Lightbulb,
 } from 'lucide-react'
 import { clsx } from 'clsx'
-import { api, Business, Competitor, ProductSnapshot, Change, Insight } from '../lib/api'
+import { api, Business, Competitor, ProductSnapshot, Change, Insight, InsightGenerate } from '../lib/api'
 import { PriceTrendsChart } from '../components/charts/PriceTrendsChart'
 import { MetricCard } from '../components/MetricCard'
 import { InsightCard } from '../components/InsightCard'
@@ -35,6 +36,7 @@ export default function Dashboard() {
   const [isLoading, setIsLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [isScanning, setIsScanning] = useState(false)
+  const [isGeneratingInsights, setIsGeneratingInsights] = useState(false)
   const [selectedBusinessId, setSelectedBusinessId] = useState<string | null>(null)
   const [scanMessage, setScanMessage] = useState<string | null>(null)
 
@@ -77,6 +79,26 @@ export default function Dashboard() {
       setScanMessage(err instanceof Error ? err.message : 'Scan failed')
     } finally {
       setIsScanning(false)
+    }
+  }
+
+  const handleGenerateInsights = async () => {
+    if (!selectedBusinessId || isGeneratingInsights) return
+
+    try {
+      setIsGeneratingInsights(true)
+      setScanMessage(null)
+      const payload: InsightGenerate = {
+        business_id: selectedBusinessId,
+        generate_strategic: true,
+      }
+      const result = await api.insights.generate(payload)
+      setScanMessage(`Generated ${result.insights_created} new insights`)
+      await fetchDashboardData()
+    } catch (err) {
+      setScanMessage(err instanceof Error ? err.message : 'Failed to generate insights')
+    } finally {
+      setIsGeneratingInsights(false)
     }
   }
 
@@ -159,6 +181,23 @@ export default function Dashboard() {
                 )}
                 {isScanning ? 'Scanning...' : 'Run New Scan'}
               </button>
+              <button
+                onClick={handleGenerateInsights}
+                disabled={isGeneratingInsights || !selectedBusinessId}
+                className={clsx(
+                  'flex items-center gap-2 px-4 py-2 text-sm font-medium rounded-lg transition-colors',
+                  isGeneratingInsights || !selectedBusinessId
+                    ? 'bg-slate-300 text-slate-500 cursor-not-allowed'
+                    : 'bg-amber-600 text-white hover:bg-amber-700'
+                )}
+              >
+                {isGeneratingInsights ? (
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                ) : (
+                  <Lightbulb className="w-4 h-4" />
+                )}
+                {isGeneratingInsights ? 'Generating...' : 'Generate Insights'}
+              </button>
             </div>
           </div>
           
@@ -240,9 +279,9 @@ export default function Dashboard() {
               </div>
             ) : (
               <EmptyState
-                icon={<Info className="w-12 h-12 text-slate-300" />}
+                icon={<Lightbulb className="w-12 h-12 text-slate-300" />}
                 title="No insights yet"
-                description="Run a scan to detect changes and generate AI-powered insights."
+                description="Run a scan to detect changes, then generate AI-powered insights."
                 action={{
                   label: 'Run Scan',
                   onClick: handleRunScan,

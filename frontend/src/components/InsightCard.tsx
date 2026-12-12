@@ -1,12 +1,15 @@
 import { clsx } from 'clsx'
-import { TrendingUp, TrendingDown, AlertCircle } from 'lucide-react'
+import { TrendingUp, AlertCircle, Lightbulb, Shield, Zap } from 'lucide-react'
 
 interface InsightCardProps {
   insight: {
     id: string
+    title: string
     explanation: string
-    severity: string
+    category: string
+    severity: 'low' | 'medium' | 'high'
     actionable: boolean
+    confidence: number
     created_at: string
   }
 }
@@ -18,14 +21,25 @@ export function InsightCard({ insight }: InsightCardProps) {
     low: 'bg-green-50 border-green-200 text-green-800',
   }
 
-  const severityIcons = {
-    high: <TrendingUp className="w-4 h-4" />,
-    medium: <AlertCircle className="w-4 h-4" />,
-    low: <TrendingDown className="w-4 h-4" />,
+  const categoryIcons = {
+    price_change: <TrendingUp className="w-4 h-4" />,
+    availability_change: <AlertCircle className="w-4 h-4" />,
+    strategic_recommendation: <Lightbulb className="w-4 h-4" />,
+    competitor_strategy: <Shield className="w-4 h-4" />,
+    market_opportunity: <Zap className="w-4 h-4" />,
   }
 
-  const SeverityIcon = severityIcons[insight.severity as keyof typeof severityIcons] || <AlertCircle className="w-4 h-4" />
-  const severityClass = severityColors[insight.severity as keyof typeof severityColors] || severityColors.low
+  const categoryLabels: Record<string, string> = {
+    price_change: 'Price Change',
+    availability_change: 'Availability',
+    strategic_recommendation: 'Strategic',
+    competitor_strategy: 'Competitor Strategy',
+    market_opportunity: 'Market Opportunity',
+  }
+
+  const SeverityIcon = categoryIcons[insight.category as keyof typeof categoryIcons] || <AlertCircle className="w-4 h-4" />
+  const severityClass = severityColors[insight.severity] || severityColors.low
+  const categoryLabel = categoryLabels[insight.category] || insight.category
 
   return (
     <div className={clsx('border rounded-lg p-4', severityClass.replace('bg-', 'bg-').replace('border-', 'border-'))}>
@@ -34,17 +48,23 @@ export function InsightCard({ insight }: InsightCardProps) {
           {SeverityIcon}
         </div>
         <div className="flex-1 min-w-0">
-          <div className="flex items-center justify-between">
-            <p className="text-sm font-medium text-slate-900">{insight.explanation}</p>
-            <span className={clsx('px-2 py-0.5 text-xs font-medium rounded-full', severityClass)}>
-              {insight.severity.charAt(0).toUpperCase() + insight.severity.slice(1)}
-            </span>
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2 flex-wrap">
+              <h4 className="text-sm font-medium text-slate-900">{insight.title}</h4>
+              <span className={clsx('px-2 py-0.5 text-xs font-medium rounded-full', severityClass)}>
+                {insight.severity.charAt(0).toUpperCase() + insight.severity.slice(1)}
+              </span>
+              <span className="px-2 py-0.5 text-xs font-medium rounded-full bg-slate-100 text-slate-700">
+                {categoryLabel}
+              </span>
+            </div>
           </div>
-          <p className="mt-1 text-xs text-slate-500">
-            {new Date(insight.created_at).toLocaleString()}
-            {insight.actionable && <span className="mx-2">·</span>}
+          <p className="mt-1 text-sm text-slate-600">{insight.explanation}</p>
+          <div className="mt-2 flex items-center gap-3 text-xs text-slate-500">
+            <span>Confidence: {Math.round(insight.confidence * 100)}%</span>
+            <span>{new Date(insight.created_at).toLocaleString()}</span>
             {insight.actionable && <span className="text-green-600 font-medium">Actionable</span>}
-          </p>
+          </div>
         </div>
       </div>
     </div>
