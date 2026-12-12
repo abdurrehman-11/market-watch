@@ -1,0 +1,94 @@
+import { Link, useLocation } from 'react-router-dom'
+import { 
+  LayoutDashboard, 
+  Building2, 
+  Users, 
+  Activity, 
+  Settings,
+  ChevronLeft,
+  ChevronRight
+} from 'lucide-react'
+import { clsx } from 'clsx'
+
+interface SidebarProps {
+  isCollapsed?: boolean
+  onToggle?: () => void
+}
+
+const navigation = [
+  { name: 'Dashboard', href: '/', icon: LayoutDashboard },
+  { name: 'Businesses', href: '/businesses', icon: Building2 },
+  { name: 'Competitors', href: '/competitors', icon: Users },
+  { name: 'Changes', href: '/changes', icon: Activity },
+  { name: 'Settings', href: '/settings', icon: Settings },
+]
+
+export function Sidebar({ isCollapsed = false, onToggle }: SidebarProps) {
+  const location = useLocation()
+
+  return (
+    <aside
+      className={clsx(
+        'fixed inset-y-0 left-0 z-50 bg-slate-950 text-white transition-all duration-300 flex flex-col',
+        isCollapsed ? 'w-20' : 'w-64'
+      )}
+      aria-label="Main navigation"
+    >
+      <div className="flex flex-col h-full">
+        <div className={clsx('flex items-center justify-between h-16 px-4 border-b border-slate-800', isCollapsed && 'justify-center')}>
+          <Link to="/" className={clsx('flex items-center gap-2 font-bold text-xl text-white transition-opacity', isCollapsed && 'opacity-0 w-0')}>
+            <span className="text-purple-400">▣</span>
+            <span>Market Watch</span>
+          </Link>
+          <button
+            onClick={onToggle}
+            className={clsx('text-slate-400 hover:text-white transition-colors p-1 rounded', isCollapsed && 'ml-auto')}
+            aria-label={isCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+            aria-expanded={!isCollapsed}
+          >
+            {isCollapsed ? <ChevronRight size={20} /> : <ChevronLeft size={20} />}
+          </button>
+        </div>
+
+        <nav className="flex-1 py-4 px-3 space-y-1 overflow-y-auto" role="navigation" aria-label="Main">
+          <ul className="space-y-1" role="list">
+            {navigation.map((item) => {
+              const isActive = location.pathname === item.href
+              return (
+                <li key={item.name}>
+                  <Link
+                    to={item.href}
+                    className={clsx(
+                      'flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-all duration-200',
+                      isActive
+                        ? 'bg-purple-600/20 text-purple-300'
+                        : 'text-slate-300 hover:bg-slate-800/50 hover:text-white',
+                      isCollapsed && 'justify-center'
+                    )}
+                    aria-current={isActive ? 'page' : undefined}
+                    title={isCollapsed ? item.name : undefined}
+                  >
+                    <item.icon size={20} className={clsx('flex-shrink-0', isActive && 'text-purple-300')} aria-hidden="true" />
+                    <span className={clsx('truncate', isCollapsed && 'hidden')}>{item.name}</span>
+                  </Link>
+                </li>
+              )
+            })}
+          </ul>
+        </nav>
+
+        <div className={clsx('p-3 border-t border-slate-800', isCollapsed && 'hidden')}>
+          <div className="flex items-center gap-3 px-3 py-2">
+            <div className="w-8 h-8 rounded-full bg-purple-600/30 flex items-center justify-center flex-shrink-0">
+              <span className="text-purple-300 font-medium text-sm">MW</span>
+            </div>
+            <div className="flex-1 min-w-0">
+              <p className="text-sm font-medium text-white truncate">Market Watch User</p>
+              <p className="text-xs text-slate-400 truncate">admin@marketwatch.app</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </aside>
+  )
+}

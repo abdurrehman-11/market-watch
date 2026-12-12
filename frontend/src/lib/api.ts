@@ -1,6 +1,6 @@
 export const API_BASE = import.meta.env.VITE_API_BASE ?? '/api'
 
-export async function request(path: string, init?: RequestInit) {
+export async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const res = await fetch(`${API_BASE}${path}`, {
     headers: { 'Content-Type': 'application/json', ...(init?.headers ?? {}) },
     ...init,
@@ -9,4 +9,255 @@ export async function request(path: string, init?: RequestInit) {
     throw new Error(`API ${res.status} ${await res.text()}`)
   }
   return res.json()
+}
+
+export interface Business {
+  id: string
+  name: string
+  website: string | null
+  industry: string | null
+  location: string | null
+  created_at: string
+}
+
+export interface BusinessCreate {
+  name: string
+  website?: string
+  industry?: string
+  location?: string
+}
+
+export interface Competitor {
+  id: string
+  business_id: string
+  name: string
+  website: string
+  source: string
+  discovered_at: string
+  last_scanned_at: string | null
+}
+
+export interface CompetitorCreate {
+  business_id: string
+  name: string
+  website: string
+  source?: string
+}
+
+export interface Monitor {
+  id: string
+  business_id: string
+  competitor_id: string | null
+  url: string
+  selector: string | null
+  cron: string
+  enabled: boolean
+  last_checked_at: string | null
+}
+
+export interface MonitorCreate {
+  business_id: string
+  competitor_id?: string
+  url: string
+  selector?: string
+  cron?: string
+}
+
+export interface Change {
+  id: string
+  monitor_id: string
+  field: string
+  old_value: string | null
+  new_value: string | null
+  diff: string
+  detected_at: string
+  ai_explained: boolean
+}
+
+export interface Insight {
+  id: string
+  change_id: string
+  explanation: string
+  severity: string
+  actionable: boolean
+  created_at: string
+}
+
+export interface ScanRun {
+  business_id: string
+  monitor_ids?: string[]
+}
+
+export interface ScanRunResponse {
+  id: string
+  business_id: string
+  status: 'pending' | 'running' | 'completed' | 'failed' | 'partial'
+  competitors_scanned: number
+  pages_scraped: number
+  products_extracted: number
+  changes_detected: number
+  error_message: string | null
+  started_at: string
+  completed_at: string | null
+}
+
+export interface ScanResult {
+  scans_run: number
+  changes_detected: number
+  changes: Change[]
+}
+
+export interface ProductSnapshot {
+  id: string
+  scan_run_id: string
+  competitor_id: string
+  product_name: string | null
+  product_url: string | null
+  price: string | null
+  currency: string | null
+  availability: string
+  source_url: string
+  collected_at: string
+  is_demo_data: boolean
+  extraction_method: string
+}
+
+export interface SearchRequest {
+  query: string
+  limit?: number
+  include_domains?: string[]
+  exclude_domains?: string[]
+  fast_mode?: boolean
+}
+
+export interface SearchLink {
+  url: string
+  title: string | null
+  description: string | null
+  markdown_content: string | null
+  html_content: string | null
+}
+
+export interface SearchResult {
+  json_content: string | null
+  json_hosted_url: string | null
+  links: SearchLink[]
+  size_exceeded: boolean
+  credits_consumed: number
+}
+
+export interface SearchResponse {
+  id: string
+  object: string
+  created: number
+  metadata: Record<string, unknown>
+  query: string
+  credits_consumed: number
+  result: SearchResult
+  storage: Record<string, unknown> | null
+}
+
+export interface MapRequest {
+  url: string
+  search_query?: string
+  top_n?: number
+  include_subdomain?: boolean
+  include_urls?: string[]
+  exclude_urls?: string[]
+  cursor?: string
+}
+
+export interface MapResponse {
+  id: string
+  urls_count: number
+  urls: string[]
+  cursor: string | null
+  credits_consumed: number | null
+  cost_usd: number | null
+  storage: Record<string, unknown> | null
+}
+
+export interface ScrapeRequest {
+  url_to_scrape: string
+  formats?: string[]
+  wait_before_scraping?: number
+  remove_css_selectors?: string
+  actions?: Record<string, unknown>[]
+  country?: string
+  transformer?: string
+  remove_images?: boolean
+  remove_class_names?: string[]
+  parser_id?: string
+  llm_extract_schema?: Record<string, unknown>
+  links_on_page_query?: string
+  include_links?: string[]
+  exclude_links?: string[]
+  screen_type?: string
+  screenshot_full_page?: boolean
+  storage_expires_in?: string
+}
+
+export interface ScrapeResult {
+  html_content: string | null
+  markdown_content: string | null
+  text_content: string | null
+  json_content: string | null
+  screenshot_hosted_url: string | null
+  html_hosted_url: string | null
+  markdown_hosted_url: string | null
+  text_hosted_url: string | null
+  links_on_page: string[]
+  page_metadata: {
+    status_code: number | null
+    title: string | null
+  }
+}
+
+export interface ScrapeResponse {
+  id: string
+  object: string
+  created: number
+  metadata: Record<string, unknown>
+  url_to_scrape: string | null
+  result: ScrapeResult
+  credits_consumed: number | null
+  cost_usd: number | null
+}
+
+export interface ErrorResponse {
+  error: string
+  code: string
+  status_code: number
+}
+
+export const api = {
+  businesses: {
+    list: () => request<Business[]>('/businesses'),
+    create: (data: BusinessCreate) => request<Business>('/businesses', { method: 'POST', body: JSON.stringify(data) }),
+  },
+  competitors: {
+    list: () => request<Competitor[]>('/competitors'),
+    discover: (data: SearchRequest) => request<SearchResponse>('/competitors/discover', { method: 'POST', body: JSON.stringify(data) }),
+  },
+  monitors: {
+    list: () => request<Monitor[]>('/monitors'),
+    create: (data: MonitorCreate) => request<Monitor>('/monitors', { method: 'POST', body: JSON.stringify(data) }),
+  },
+  scans: {
+    run: (data: ScanRun) => request<ScanResult>('/scans/run', { method: 'POST', body: JSON.stringify(data) }),
+  },
+  changes: {
+    list: () => request<Change[]>('/changes'),
+  },
+  insights: {
+    list: () => request<Insight[]>('/insights'),
+  },
+  snapshots: {
+    list: () => request<ProductSnapshot[]>('/snapshots'),
+  },
+  olostep: {
+    search: (data: SearchRequest) => request<SearchResponse>('/olostep/search', { method: 'POST', body: JSON.stringify(data) }),
+    map: (data: MapRequest) => request<MapResponse>('/olostep/map', { method: 'POST', body: JSON.stringify(data) }),
+    scrape: (data: ScrapeRequest) => request<ScrapeResponse>('/olostep/scrape', { method: 'POST', body: JSON.stringify(data) }),
+  },
 }

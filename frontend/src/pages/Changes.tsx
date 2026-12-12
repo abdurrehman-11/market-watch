@@ -1,7 +1,232 @@
+import { useState, useEffect } from 'react'
+import { 
+  Loader2, 
+  Activity, 
+  TrendingUp, 
+  TrendingDown, 
+  AlertCircle,
+  AlertTriangle,
+  RefreshCw,
+  CheckCircle,
+  XCircle,
+  MinusCircle
+} from 'lucide-react'
+import { clsx } from 'clsx'
+import { api, Change } from '../lib/api'
+import { EmptyState } from '../components/EmptyState'
+
 export default function Changes() {
+  const [changes, setChanges] = useState<Change[]>([])
+  const [isLoading, setIsLoading] = useState(true)
+  const [error, setError] = useState<string | null>(null)
+  const [filter, setFilter] = useState<'all' | 'price' | 'availability'>('all')
+
+  const fetchData = async () => {
+    try {
+      setIsLoading(true)
+      setError(null)
+      const changesData = await api.changes.list()
+      setChanges(changesData)
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to load changes')
+    } finally {
+      setIsLoading(false)
+    }
+  }
+
+  useEffect(() => {
+    fetchData()
+  }, [])
+
+  const filteredChanges = changes.filter(change => {
+    if (filter === 'all') return true
+    if (filter === 'price') return change.field === 'price'
+    if (filter === 'availability') return change.field === 'availability'
+    return true
+  })
+
+  const getChangeIcon = (field: string, oldValue: string | null, newValue: string | null) => {
+    if (field === 'price') {
+      const old = parseFloat(oldValue || '0')
+      const new_ = parseFloat(newValue || '0')
+      if (new_ > old) return <TrendingUp className="w-5 h-5 text-red-600" />
+      if (new_ < old) return <TrendingDown className="w-5 h-5 text-green-600" />
+      return <MinusCircle className="w-5 h-5 text-slate-400" />
+    }
+    if (field === 'availability') {
+      if (newValue === 'in_stock') return <CheckCircle className="w-5 h-5 text-green-600" />
+      if (newValue === 'out_of_stock') return <XCircle className="w-5 h-5 text-red-600" />
+      return <AlertCircle className="w-5 h-5 text-amber-600" />
+    }
+    return <AlertCircle className="w-5 h-5 text-slate-400" />
+  }
+
+  const getChangeDescription = (change: Change) => {
+    if (change.field === 'price') {
+      const old = change.old_value ? `$${change.old_value}` : 'N/A'
+      const new_ = change.new_value ? `$${change.new_value}` : 'N/A'
+      return `Price changed from ${old} to ${new_}`
+    }
+    if (change.field === 'availability') {
+      const old = change.old_value ? change.old_value.replace('_', ' ') : 'unknown'
+      const new_ = change.new_value ? change.new_value.replace('_', ' ') : 'unknown'
+      return `Availability changed from ${old} to ${new_}`
+    }
+    return `${change.field} changed`
+  }
+
+  if (isLoading) {
+    return (
+      <div className="max-w-7xl mx-auto py-6 px-4 sm:px-6 lg:px-8">
+        <div className="flex items-center justify-center h-64">
+          <Loader2 className="w-12 h-12 text-purple-600 animate-spin" />
+        </div>
+      </div>
+    )
+  }
+
+  if (error) {
+    return (
+      <div className="max-w-7xl mx-auto py-6 px-4 sm:px-6 lg:px-8">
+        <div className="text-center p-8">
+          <AlertTriangle className="w-16 h-16 text-red-500 mx-auto mb-4" />
+          <h2 className="text-xl font-semibold text-slate-900 mb-2">Failed to load changes</h2>
+          <p className="text-slate-600 mb-4">{error}</p>
+          <button onClick={fetchData} className="px-4 py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700">
+            <RefreshCw className="w-4 h-4 inline mr-2" /> Retry
+          </button>
+        </div>
+      </div>
+    )
+  }
+
   return (
-    <div className="min-h-screen bg-gray-50 py-6 px-4">
-      <h1 className="text-2xl font-bold text-gray-900">Changes</h1>
+    <div className="max-w-7xl mx-auto py-6 px-4 sm:px-6 lg:px-8">
+      <div className="flex items-center justify-between mb-8">
+        <div>
+          <h1 className="text-3xl font-bold text-slate-900">Changes</h1>
+          <p className="mt-1 text-sm text-slate-600">
+            Track detected price and availability changes across competitors.
+          </p>
+        </div>
+        <button
+          onClick={fetchData}
+          className="flex items-center gap-2 px-4 py-2 bg-slate-100 text-slate-700 text-sm font-medium rounded-lg hover:bg-slate-200 transition-colors"
+        >
+          <Activity className="w-4 h-4" />
+          Refresh
+        </button>
+      </div>
+
+      <div className="flex gap-2 mb-6">
+        {(['all', 'price', 'availability'] as const).map((f) => (
+          <button
+            key={f}
+            onClick={() => setFilter(f)}
+            className={clsx(
+              'px-4 py-2 text-sm font-medium rounded-lg transition-colors',
+              filter === f
+                ? 'bg-purple-600 text-white'
+                : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+            )}
+          >
+            {f.charAt(0).toUpperCase() + f.slice(1)}
+          </button>
+        ))}
+      </div>
+
+      {filteredChanges.length === 0 ? (
+        <EmptyState
+          icon={<Activity className="w-12 h-12 text-slate-300" />}
+          title={changes.length === 0 ? "No changes detected" : `No ${filter} changes found`}
+          description={changes.length === 0 
+            ? "Run scans to detect competitor price and availability changes." 
+            : `No ${filter} changes match the current filter.`}
+          action={changes.length === 0 ? {
+            label: 'Run Scan',
+            onClick: () => {}, // Would need navigation to dashboard
+          } : undefined}
+        />
+      ) : (
+        <div className="bg-white rounded-xl border border-slate-200 overflow-hidden">
+          <div className="overflow-x-auto">
+            <table className="w-full">
+              <thead className="bg-slate-50 border-b border-slate-200">
+                <tr>
+                  <th className="text-left py-3 px-4 font-medium text-slate-500">Change</th>
+                  <th className="text-left py-3 px-4 font-medium text-slate-500">Details</th>
+                  <th className="text-center py-3 px-4 font-medium text-slate-500">Type</th>
+                  <th className="text-left py-3 px-4 font-medium text-slate-500">Detected</th>
+                  <th className="text-left py-3 px-4 font-medium text-slate-500">Status</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {filteredChanges.map((change) => (
+                  <tr key={change.id} className="hover:bg-slate-50">
+                    <td className="py-4 px-4">
+                      <div className="flex items-center gap-3">
+                        <div className="w-10 h-10 rounded-lg bg-slate-100 flex items-center justify-center flex-shrink-0">
+                          {getChangeIcon(change.field, change.old_value, change.new_value)}
+                        </div>
+                        <div>
+                          <p className="font-medium text-slate-900">{getChangeDescription(change)}</p>
+                          <p className="text-xs text-slate-500">Field: {change.field}</p>
+                        </div>
+                      </div>
+                    </td>
+                    <td className="py-4 px-4">
+                      <div className="space-y-1 text-sm">
+                        {change.old_value !== null && (
+                          <div className="flex items-center gap-2 text-slate-500 line-through">
+                            <span className="w-4 h-4">−</span>
+                            <span>Old: {change.field === 'price' ? `$${change.old_value}` : change.old_value}</span>
+                          </div>
+                        )}
+                        {change.new_value !== null && (
+                          <div className="flex items-center gap-2 font-medium text-slate-900">
+                            <span className="w-4 h-4 text-green-600">+</span>
+                            <span>New: {change.field === 'price' ? `$${change.new_value}` : change.new_value}</span>
+                          </div>
+                        )}
+                        {change.diff && (
+                          <p className="text-xs text-slate-500 font-mono bg-slate-50 px-2 py-1 rounded">{change.diff}</p>
+                        )}
+                      </div>
+                    </td>
+                    <td className="py-4 px-4 text-center">
+                      <span className={clsx(
+                        'px-2 py-1 text-xs font-medium rounded-full',
+                        change.field === 'price' ? 'bg-blue-100 text-blue-700' : 'bg-amber-100 text-amber-700'
+                      )}>
+                        {change.field.charAt(0).toUpperCase() + change.field.slice(1)}
+                      </span>
+                    </td>
+                    <td className="py-4 px-4 text-slate-600">
+                      {new Date(change.detected_at).toLocaleString()}
+                    </td>
+                    <td className="py-4 px-4">
+                      <span className={clsx(
+                        'px-2 py-1 text-xs font-medium rounded-full',
+                        change.ai_explained 
+                          ? 'bg-green-100 text-green-700' 
+                          : 'bg-slate-100 text-slate-600'
+                      )}>
+                        {change.ai_explained ? 'AI Explained' : 'Pending Review'}
+                      </span>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
+
+      {filteredChanges.length > 0 && (
+        <div className="mt-4 text-sm text-slate-500 text-center">
+          Showing {filteredChanges.length} of {changes.length} changes
+        </div>
+      )}
     </div>
   )
 }
