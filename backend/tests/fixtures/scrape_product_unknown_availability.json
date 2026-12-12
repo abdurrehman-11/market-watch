@@ -1,0 +1,24 @@
+{
+  "id": "scrape_fixture_004",
+  "object": "scrape",
+  "created": 1700000003.0,
+  "metadata": {},
+  "url_to_scrape": "https://example.com/product/mystery-gadget",
+  "result": {
+    "html_content": "<html><head></head><body><h1 class=\"product-title\">Mystery Gadget</h1><div class=\"price\">$89.50</div><div class=\"description\">A mysterious gadget with unknown availability</div></body></html>",
+    "markdown_content": "# Mystery Gadget\n\n$89.50\n\nA mysterious gadget with unknown availability",
+    "text_content": "Mystery Gadget $89.50 A mysterious gadget with unknown availability",
+    "json_content": null,
+    "screenshot_hosted_url": null,
+    "html_hosted_url": null,
+    "markdown_hosted_url": null,
+    "text_hosted_url": null,
+    "links_on_page": [],
+    "page_metadata": {
+      "status_code": 200,
+      "title": "Mystery Gadget - Example Store"
+    }
+  },
+  "credits_consumed": 1,
+  "cost_usd": 0.001
+}

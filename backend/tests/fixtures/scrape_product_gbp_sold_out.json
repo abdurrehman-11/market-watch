@@ -1,0 +1,24 @@
+{
+  "id": "scrape_fixture_005",
+  "object": "scrape",
+  "created": 1700000004.0,
+  "metadata": {},
+  "url_to_scrape": "https://example.com/product/simple-item",
+  "result": {
+    "html_content": "<html><head></head><body><h1>Simple Item</h1><p>Price: £45.00</p><p>Status: Sold Out</p></body></html>",
+    "markdown_content": "# Simple Item\n\nPrice: £45.00\n\nStatus: Sold Out",
+    "text_content": "Simple Item Price: £45.00 Status: Sold Out",
+    "json_content": null,
+    "screenshot_hosted_url": null,
+    "html_hosted_url": null,
+    "markdown_hosted_url": null,
+    "text_hosted_url": null,
+    "links_on_page": [],
+    "page_metadata": {
+      "status_code": 200,
+      "title": "Simple Item - UK Store"
+    }
+  },
+  "credits_consumed": 1,
+  "cost_usd": 0.001
+}

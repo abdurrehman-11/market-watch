@@ -1,0 +1,24 @@
+{
+  "id": "scrape_fixture_003",
+  "object": "scrape",
+  "created": 1700000002.0,
+  "metadata": {},
+  "url_to_scrape": "https://example.com/product/european-deluxe-headphones",
+  "result": {
+    "html_content": "<html><head><script type=\"application/ld+json\">{\"@context\":\"https://schema.org\",\"@type\":\"Product\",\"name\":\"European Deluxe Headphones\",\"offers\":{\"@type\":\"Offer\",\"price\":\"299.00\",\"priceCurrency\":\"EUR\",\"availability\":\"https://schema.org/InStock\"}}</script></head><body><h1 class=\"product-title\">European Deluxe Headphones</h1><div class=\"price\">€299.00</div><button>Add to Cart</button></body></html>",
+    "markdown_content": "# European Deluxe Headphones\n\n€299.00\n\n[Add to Cart](javascript:void(0))",
+    "text_content": "European Deluxe Headphones €299.00 Add to Cart",
+    "json_content": null,
+    "screenshot_hosted_url": null,
+    "html_hosted_url": null,
+    "markdown_hosted_url": null,
+    "text_hosted_url": null,
+    "links_on_page": [],
+    "page_metadata": {
+      "status_code": 200,
+      "title": "European Deluxe Headphones - Euro Store"
+    }
+  },
+  "credits_consumed": 1,
+  "cost_usd": 0.001
+}

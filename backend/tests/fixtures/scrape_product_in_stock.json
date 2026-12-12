@@ -1,0 +1,24 @@
+{
+  "id": "scrape_fixture_001",
+  "object": "scrape",
+  "created": 1700000000.0,
+  "metadata": {},
+  "url_to_scrape": "https://example.com/product/premium-coffee-maker",
+  "result": {
+    "html_content": "<html><head><script type=\"application/ld+json\">{\"@context\":\"https://schema.org\",\"@type\":\"Product\",\"name\":\"Premium Coffee Maker\",\"offers\":{\"@type\":\"Offer\",\"price\":\"149.99\",\"priceCurrency\":\"USD\",\"availability\":\"https://schema.org/InStock\"}}</script></head><body><h1 class=\"product-title\">Premium Coffee Maker</h1><div class=\"price\">$149.99</div><button>Add to Cart</button></body></html>",
+    "markdown_content": "# Premium Coffee Maker\n\n$149.99\n\n[Add to Cart](javascript:void(0))",
+    "text_content": "Premium Coffee Maker $149.99 Add to Cart",
+    "json_content": null,
+    "screenshot_hosted_url": null,
+    "html_hosted_url": null,
+    "markdown_hosted_url": null,
+    "text_hosted_url": null,
+    "links_on_page": [],
+    "page_metadata": {
+      "status_code": 200,
+      "title": "Premium Coffee Maker - Example Store"
+    }
+  },
+  "credits_consumed": 1,
+  "cost_usd": 0.001
+}

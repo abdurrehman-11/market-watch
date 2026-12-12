@@ -1,0 +1,24 @@
+{
+  "id": "scrape_fixture_002",
+  "object": "scrape",
+  "created": 1700000001.0,
+  "metadata": {},
+  "url_to_scrape": "https://example.com/product/out-of-stock-widget",
+  "result": {
+    "html_content": "<html><head><script type=\"application/ld+json\">{\"@context\":\"https://schema.org\",\"@type\":\"Product\",\"name\":\"Out of Stock Widget\",\"offers\":{\"@type\":\"Offer\",\"price\":\"29.99\",\"priceCurrency\":\"USD\",\"availability\":\"https://schema.org/OutOfStock\"}}</script></head><body><h1 class=\"product-title\">Out of Stock Widget</h1><div class=\"price\">$29.99</div><div class=\"availability\">Out of Stock</div></body></html>",
+    "markdown_content": "# Out of Stock Widget\n\n$29.99\n\nOut of Stock",
+    "text_content": "Out of Stock Widget $29.99 Out of Stock",
+    "json_content": null,
+    "screenshot_hosted_url": null,
+    "html_hosted_url": null,
+    "markdown_hosted_url": null,
+    "text_hosted_url": null,
+    "links_on_page": [],
+    "page_metadata": {
+      "status_code": 200,
+      "title": "Out of Stock Widget - Example Store"
+    }
+  },
+  "credits_consumed": 1,
+  "cost_usd": 0.001
+}

@@ -1,0 +1,328 @@
+openapi: 3.0.3
+info:
+  title: Market Watch API
+  version: 0.1.0
+  description: AI-powered competitor intelligence for small businesses.
+servers:
+  - url: http://localhost:8000
+    description: Local development
+tags:
+  - name: health
+  - name: businesses
+  - name: competitors
+  - name: monitors
+  - name: scans
+  - name: changes
+  - name: insights
+  - name: telegram
+
+paths:
+  /health:
+    get:
+      tags: [health]
+      summary: Health check
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Health' }
+
+  /api/v1/businesses:
+    get:
+      tags: [businesses]
+      summary: List businesses
+      responses:
+        '200':
+          description: A list of businesses
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/Business' }
+    post:
+      tags: [businesses]
+      summary: Register a business
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/BusinessCreate' }
+      responses:
+        '201':
+          description: Business created
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Business' }
+
+  /api/v1/businesses/{business_id}:
+    get:
+      tags: [businesses]
+      summary: Get a business
+      parameters:
+        - in: path
+          name: business_id
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '200':
+          description: Business detail
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Business' }
+
+  /api/v1/competitors/discover:
+    post:
+      tags: [competitors]
+      summary: Discover competitors via Olostep Search
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CompetitorDiscover' }
+      responses:
+        '200':
+          description: Discovered competitors
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/Competitor' }
+
+  /api/v1/competitors:
+    get:
+      tags: [competitors]
+      summary: List competitors for a business
+      parameters:
+        - in: query
+          name: business_id
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '200':
+          description: List of competitors
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/Competitor' }
+
+  /api/v1/monitors:
+    get:
+      tags: [monitors]
+      summary: List monitors
+      parameters:
+        - in: query
+          name: business_id
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '200':
+          description: List of monitors
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/Monitor' }
+    post:
+      tags: [monitors]
+      summary: Add a URL to monitor
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/MonitorCreate' }
+      responses:
+        '201':
+          description: Monitor created
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Monitor' }
+
+  /api/v1/scans/run:
+    post:
+      tags: [scans]
+      summary: Run a scan (Olostep Map + Scrape, diff, AI explain)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ScanRun' }
+      responses:
+        '200':
+          description: Scan results
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ScanResult' }
+
+  /api/v1/changes:
+    get:
+      tags: [changes]
+      summary: List detected changes
+      parameters:
+        - in: query
+          name: business_id
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '200':
+          description: List of changes
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/Change' }
+
+  /api/v1/insights:
+    get:
+      tags: [insights]
+      summary: List AI insights
+      parameters:
+        - in: query
+          name: business_id
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '200':
+          description: List of insights
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/Insight' }
+
+  /api/v1/telegram/test:
+    post:
+      tags: [telegram]
+      summary: Send a test Telegram message
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/TelegramTest' }
+      responses:
+        '200':
+          description: Message sent
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/TelegramTestResponse' }
+
+components:
+  schemas:
+    Health:
+      type: object
+      properties:
+        status: { type: string, example: ok }
+        db: { type: string, example: connected }
+
+    Business:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        website: { type: string, nullable: true }
+        industry: { type: string, nullable: true }
+        location: { type: string, nullable: true }
+        created_at: { type: string, format: date-time }
+
+    BusinessCreate:
+      type: object
+      required: [name]
+      properties:
+        name: { type: string }
+        website: { type: string, nullable: true }
+        industry: { type: string, nullable: true }
+        location: { type: string, nullable: true }
+
+    Competitor:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        business_id: { type: string, format: uuid }
+        name: { type: string }
+        website: { type: string }
+        source: { type: string, example: olostep_search }
+        discovered_at: { type: string, format: date-time }
+        last_scanned_at: { type: string, format: date-time, nullable: true }
+
+    CompetitorDiscover:
+      type: object
+      required: [business_id, query]
+      properties:
+        business_id: { type: string, format: uuid }
+        query: { type: string, example: "bakery competitors in Austin" }
+        limit: { type: integer, default: 5, minimum: 1, maximum: 20 }
+
+    Monitor:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        business_id: { type: string, format: uuid }
+        competitor_id: { type: string, format: uuid, nullable: true }
+        url: { type: string }
+        selector: { type: string, nullable: true }
+        cron: { type: string, default: "0 */6 * * *" }
+        enabled: { type: boolean, default: true }
+        last_checked_at: { type: string, format: date-time, nullable: true }
+
+    MonitorCreate:
+      type: object
+      required: [business_id, url]
+      properties:
+        business_id: { type: string, format: uuid }
+        competitor_id: { type: string, format: uuid, nullable: true }
+        url: { type: string }
+        selector: { type: string, nullable: true }
+        cron: { type: string, default: "0 */6 * * *" }
+
+    ScanRun:
+      type: object
+      required: [business_id]
+      properties:
+        business_id: { type: string, format: uuid }
+        monitor_ids:
+          type: array
+          items: { type: string, format: uuid }
+
+    ScanResult:
+      type: object
+      properties:
+        scans_run: { type: integer }
+        changes_detected: { type: integer }
+        changes: { type: array, items: { $ref: '#/components/schemas/Change' } }
+
+    Change:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        monitor_id: { type: string, format: uuid }
+        field: { type: string }
+        old_value: { type: string, nullable: true }
+        new_value: { type: string, nullable: true }
+        diff: { type: string }
+        detected_at: { type: string, format: date-time }
+        ai_explained: { type: boolean, default: false }
+
+    Insight:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        change_id: { type: string, format: uuid }
+        explanation: { type: string }
+        severity: { type: string, enum: [low, medium, high] }
+        actionable: { type: boolean }
+        created_at: { type: string, format: date-time }
+
+    TelegramTest:
+      type: object
+      required: [chat_id, bot_token]
+      properties:
+        chat_id: { type: string }
+        bot_token: { type: string }
+        message: { type: string, default: "Market Watch is connected!" }
+
+    TelegramTestResponse:
+      type: object
+      properties:
+        ok: { type: boolean }
+        message_id: { type: integer, nullable: true }
