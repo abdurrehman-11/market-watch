@@ -1,7 +1,7 @@
 import uuid
 from enum import Enum as PyEnum
 
-from sqlalchemy import DateTime, Enum, ForeignKey, String, Text, func, JSON, Index
+from sqlalchemy import DateTime, Enum, ForeignKey, String, Text, func, JSON, Index, Boolean
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -140,4 +140,26 @@ class Insight(Base):
     created_at: Mapped[object] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
     change: Mapped["Change | None"] = relationship(back_populates="insight")
+    business: Mapped["Business"] = relationship()
+
+
+class NotificationPreference(Base):
+    __tablename__ = "notification_preferences"
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    business_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("businesses.id", ondelete="CASCADE"), unique=True)
+    
+    # Telegram settings
+    telegram_enabled: Mapped[bool] = mapped_column(Boolean, default=False)
+    
+    # Event-based notification preferences
+    notify_scan_complete: Mapped[bool] = mapped_column(Boolean, default=True)
+    notify_price_increase: Mapped[bool] = mapped_column(Boolean, default=True)
+    notify_price_decrease: Mapped[bool] = mapped_column(Boolean, default=True)
+    notify_availability_change: Mapped[bool] = mapped_column(Boolean, default=True)
+    notify_new_insight: Mapped[bool] = mapped_column(Boolean, default=True)
+    
+    created_at: Mapped[object] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    updated_at: Mapped[object] = mapped_column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now())
+
     business: Mapped["Business"] = relationship()

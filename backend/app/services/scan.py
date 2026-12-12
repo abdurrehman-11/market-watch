@@ -8,16 +8,19 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.base import (
+    Business,
     Competitor,
     Monitor,
     ScanRun,
     ProductSnapshot,
     ScanStatus,
     Change,
+    NotificationPreference,
 )
 from app.services.olostep import map_website, scrape_page, OlostepError
 from app.services.product_extraction import extract_product_from_scrape
 from app.services.ai_insights import generate_insight_for_change
+from app.services.telegram import get_telegram_service
 
 logger = logging.getLogger(__name__)
 
@@ -121,13 +124,21 @@ class ScanService:
             await self.session.flush()
             scan_run.pages_scraped = scrape_count
 
-            changes_detected = await self._detect_and_record_changes(scan_run, all_snapshots)
+            changes_detected, created_changes = await self._detect_and_record_changes(scan_run, all_snapshots)
             scan_run.changes_detected = changes_detected
 
             scan_run.status = ScanStatus.COMPLETED if changes_detected >= 0 else ScanStatus.PARTIAL
             scan_run.completed_at = datetime.utcnow()
 
             await self.session.commit()
+            
+            # Send notifications after commit (fire and forget)
+            if created_changes:
+                try:
+                    await self._send_notifications_if_enabled(scan_run, created_changes)
+                except Exception as e:
+                    logger.warning(f"Failed to send notifications: {e}")
+
             return scan_run
 
         except Exception as e:
@@ -155,6 +166,113 @@ class ScanService:
         
         result = await self.session.execute(stmt)
         return list(result.scalars().all())
+
+    async def _get_notification_preferences(self, business_id: UUID) -> Optional[NotificationPreference]:
+        stmt = select(NotificationPreference).where(NotificationPreference.business_id == business_id)
+        result = await self.session.execute(stmt)
+        return result.scalar_one_or_none()
+
+    async def _send_notifications_if_enabled(self, scan_run: ScanRun, created_changes: list[Change]):
+        """Send Telegram notifications based on preferences and detected changes."""
+        prefs = await self._get_notification_preferences(scan_run.business_id)
+        if not prefs or not prefs.telegram_enabled:
+            return
+        
+        telegram = get_telegram_service()
+        if not telegram.is_configured():
+            return
+        
+        # Get business name
+        business_stmt = select(Business).where(Business.id == scan_run.business_id)
+        business_result = await self.session.execute(business_stmt)
+        business = business_result.scalar_one_or_none()
+        business_name = business.name if business else "Unknown Business"
+        
+        # Send scan complete notification
+        if prefs.notify_scan_complete:
+            try:
+                text = telegram.format_scan_complete(
+                    business_name=business_name,
+                    competitors_scanned=scan_run.competitors_scanned,
+                    pages_scraped=scan_run.pages_scraped,
+                    products_extracted=scan_run.products_extracted,
+                    changes_detected=scan_run.changes_detected,
+                )
+                await telegram.send_message(text)
+            except Exception as e:
+                logger.warning(f"Failed to send scan complete notification: {e}")
+        
+        # Send change-specific notifications
+        for change in created_changes:
+            try:
+                # Get competitor info for this change
+                monitor_stmt = select(Monitor, Competitor).join(
+                    Competitor, Monitor.competitor_id == Competitor.id, isouter=True
+                ).where(Monitor.id == change.monitor_id)
+                monitor_result = await self.session.execute(monitor_stmt)
+                row = monitor_result.first()
+                
+                if not row:
+                    continue
+                    
+                monitor, competitor = row
+                competitor_name = competitor.name if competitor else "Unknown Competitor"
+                source_url = monitor.url
+                
+                # Get product name from latest snapshot
+                snapshot_stmt = select(ProductSnapshot).where(
+                    ProductSnapshot.competitor_id == competitor.id
+                ).order_by(ProductSnapshot.collected_at.desc()).limit(1)
+                snapshot_result = await self.session.execute(snapshot_stmt)
+                snapshot = snapshot_result.scalar_one_or_none()
+                product_name = snapshot.product_name if snapshot else "Unknown Product"
+                
+                if change.field == "price":
+                    old_price = change.old_value or "unknown"
+                    new_price = change.new_value or "unknown"
+                    currency = snapshot.currency if snapshot else ""
+                    
+                    if "increased" in (change.diff or "").lower() and prefs.notify_price_increase:
+                        text = telegram.format_price_change(
+                            business_name=business_name,
+                            competitor_name=competitor_name,
+                            product_name=product_name,
+                            old_price=old_price,
+                            new_price=new_price,
+                            currency=currency,
+                            change_type="increase",
+                            source_url=source_url,
+                        )
+                        await telegram.send_message(text)
+                    elif "decreased" in (change.diff or "").lower() and prefs.notify_price_decrease:
+                        text = telegram.format_price_change(
+                            business_name=business_name,
+                            competitor_name=competitor_name,
+                            product_name=product_name,
+                            old_price=old_price,
+                            new_price=new_price,
+                            currency=currency,
+                            change_type="decrease",
+                            source_url=source_url,
+                        )
+                        await telegram.send_message(text)
+                        
+                elif change.field == "availability" and prefs.notify_availability_change:
+                    old_avail = change.old_value or "unknown"
+                    new_avail = change.new_value or "unknown"
+                    
+                    text = telegram.format_availability_change(
+                        business_name=business_name,
+                        competitor_name=competitor_name,
+                        product_name=product_name,
+                        old_availability=old_avail,
+                        new_availability=new_avail,
+                        source_url=source_url,
+                    )
+                    await telegram.send_message(text)
+                    
+            except Exception as e:
+                logger.warning(f"Failed to send change notification for change {change.id}: {e}")
 
     async def _discover_product_urls(self, competitor: Competitor) -> list[str]:
         include_urls = [f"{pattern}**" for pattern in PRODUCT_URL_PATTERNS]
@@ -187,7 +305,7 @@ class ScanService:
             raw_data=None,
         )
 
-    async def _detect_and_record_changes(self, scan_run: ScanRun, new_snapshots: list[ProductSnapshot]) -> int:
+    async def _detect_and_record_changes(self, scan_run: ScanRun, new_snapshots: list[ProductSnapshot]) -> tuple[int, list[Change]]:
         changes_detected = 0
         created_changes = []
 
@@ -254,7 +372,6 @@ class ScanService:
 
                 if price_changed or availability_changed:
                     # Find a monitor for this competitor to associate with the change
-                    from app.models.base import Monitor
                     monitor_stmt = select(Monitor).where(
                         Monitor.competitor_id == snapshot.competitor_id,
                         Monitor.business_id == scan_run.business_id,
@@ -284,7 +401,7 @@ class ScanService:
             except Exception as e:
                 logger.warning(f"Failed to generate insight for change {change.id}: {e}")
 
-        return changes_detected
+        return changes_detected, created_changes
 
 
 async def run_scan(session: AsyncSession, business_id: UUID, monitor_ids: Optional[list[UUID]] = None) -> ScanRun:

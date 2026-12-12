@@ -37,6 +37,13 @@ from app.services.ai_insights import (
     generate_strategic_insights,
 )
 
+from app.services.telegram import (
+    TelegramService,
+    TelegramError,
+    TelegramResult,
+    get_telegram_service,
+)
+
 __all__ = [
     "extract_product_from_scrape",
     "extract_products_from_scrapes",
@@ -65,4 +72,8 @@ __all__ = [
     "ChangeContext",
     "generate_insight_for_change",
     "generate_strategic_insights",
+    "TelegramService",
+    "TelegramError",
+    "TelegramResult",
+    "get_telegram_service",
 ]

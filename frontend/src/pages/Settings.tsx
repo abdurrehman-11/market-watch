@@ -1,7 +1,8 @@
 import { useState, useEffect } from 'react'
-import { Shield, Zap, Palette, Database, Save, Download, CheckCircle, XCircle, Loader2, Eye, EyeOff, Info } from 'lucide-react'
-import { api } from '@/lib/api'
+import { Shield, Zap, Palette, Database, Save, Download, CheckCircle, XCircle, Loader2, Eye, EyeOff, Info, Bell, Send } from 'lucide-react'
+import { api, NotificationPreferences, NotificationPreferencesUpdate, TelegramStatus, TelegramTestResponse } from '@/lib/api'
 import { clsx } from 'clsx'
+import { useTheme } from '@/context/useTheme'
 
 interface Profile {
   name: string | null
@@ -26,26 +27,26 @@ interface ScanSettings {
 type Theme = 'light' | 'dark'
 
 export default function Settings() {
+  const { theme, setTheme } = useTheme()
   const [activeTab, setActiveTab] = useState<string>('profile')
   const [profile, setProfile] = useState<Profile>({ name: null, website: null, industry: null, location: null, created_at: null })
   const [integrations, setIntegrations] = useState<IntegrationStatus[]>([])
   const [scanSettings, setScanSettings] = useState<ScanSettings>({ max_competitors_per_run: 3, max_pages_per_competitor: 10, default_cron: '0 */6 * * *' })
-  const [theme, setTheme] = useState<Theme>('light')
   const [loading, setLoading] = useState(false)
   const [saving, setSaving] = useState<string | null>(null)
   const [message, setMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null)
-
-  // Load theme from localStorage on mount
-  useEffect(() => {
-    const savedTheme = localStorage.getItem('theme') as Theme | null
-    if (savedTheme) {
-      setTheme(savedTheme)
-      document.documentElement.classList.toggle('dark', savedTheme === 'dark')
-    } else if (window.matchMedia('(prefers-color-scheme: dark)').matches) {
-      setTheme('dark')
-      document.documentElement.classList.add('dark')
-    }
-  }, [])
+  
+  // Notification preferences state
+  const [notificationPrefs, setNotificationPrefs] = useState<NotificationPreferences>({
+    telegram_enabled: false,
+    notify_scan_complete: true,
+    notify_price_increase: true,
+    notify_price_decrease: true,
+    notify_availability_change: true,
+    notify_new_insight: true,
+  })
+  const [telegramStatus, setTelegramStatus] = useState<TelegramStatus>({ configured: false, bot_token_set: false, chat_id_set: false })
+  const [testSending, setTestSending] = useState(false)
 
   // Load all settings on mount
   useEffect(() => {
@@ -55,14 +56,18 @@ export default function Settings() {
   const loadAllSettings = async () => {
     setLoading(true)
     try {
-      const [profileRes, integrationsRes, scanRes] = await Promise.all([
+      const [profileRes, integrationsRes, scanRes, notificationsRes, telegramStatusRes] = await Promise.all([
         api.settings.getProfile(),
         api.settings.getIntegrations(),
         api.settings.getScanSettings(),
+        api.settings.getNotificationPreferences(),
+        api.settings.getTelegramStatus(),
       ])
       setProfile(profileRes)
       setIntegrations(integrationsRes.integrations)
       setScanSettings(scanRes)
+      setNotificationPrefs(notificationsRes)
+      setTelegramStatus(telegramStatusRes)
     } catch (error) {
       setMessage({ type: 'error', text: error instanceof Error ? error.message : 'Failed to load settings' })
     } finally {
@@ -121,6 +126,47 @@ export default function Settings() {
     }
   }
 
+  const handleSaveNotifications = async (e: React.FormEvent) => {
+    e.preventDefault()
+    setSaving('notifications')
+    setMessage(null)
+    try {
+      const formData = new FormData(e.currentTarget as HTMLFormElement)
+      const data: NotificationPreferencesUpdate = {
+        telegram_enabled: formData.get('telegram_enabled') === 'on',
+        notify_scan_complete: formData.get('notify_scan_complete') === 'on',
+        notify_price_increase: formData.get('notify_price_increase') === 'on',
+        notify_price_decrease: formData.get('notify_price_decrease') === 'on',
+        notify_availability_change: formData.get('notify_availability_change') === 'on',
+        notify_new_insight: formData.get('notify_new_insight') === 'on',
+      }
+      const updated = await api.settings.updateNotificationPreferences(data)
+      setNotificationPrefs(updated)
+      setMessage({ type: 'success', text: 'Notification preferences saved successfully' })
+    } catch (error) {
+      setMessage({ type: 'error', text: error instanceof Error ? error.message : 'Failed to save notification preferences' })
+    } finally {
+      setSaving(null)
+    }
+  }
+
+  const handleTestTelegram = async () => {
+    setTestSending(true)
+    setMessage(null)
+    try {
+      const result: TelegramTestResponse = await api.settings.sendTestTelegram()
+      if (result.ok) {
+        setMessage({ type: 'success', text: 'Test notification sent successfully!' })
+      } else {
+        setMessage({ type: 'error', text: result.error || 'Failed to send test notification' })
+      }
+    } catch (error) {
+      setMessage({ type: 'error', text: error instanceof Error ? error.message : 'Failed to send test notification' })
+    } finally {
+      setTestSending(false)
+    }
+  }
+
   const showToast = message ? (
     <div className={clsx(
       'fixed bottom-4 right-4 z-50 animate-slide-in px-4 py-3 rounded-lg shadow-lg flex items-center gap-3 max-w-sm',
@@ -158,6 +204,7 @@ export default function Settings() {
             {[
               { id: 'profile', label: 'Profile', icon: Shield },
               { id: 'integrations', label: 'Integrations', icon: Zap },
+              { id: 'notifications', label: 'Notifications', icon: Bell },
               { id: 'appearance', label: 'Appearance', icon: Palette },
               { id: 'scan', label: 'Scan Settings', icon: Database },
               { id: 'privacy', label: 'Data & Privacy', icon: Shield },
@@ -288,19 +335,189 @@ export default function Settings() {
                 ))}
               </div>
 
-              <div className="mt-6 p-4 bg-amber-50 border border-amber-200 rounded-lg">
-                <h3 className="font-medium text-amber-800 mb-2">How to Configure</h3>
-                <p className="text-sm text-amber-700 mb-2">API keys must be set as environment variables on the backend server (Render):</p>
-                <ul className="text-sm text-amber-700 space-y-1 list-disc list-inside">
-                  <li><code className="bg-amber-100 px-1 rounded">OLOSTEP_API_KEY</code> - Required for competitor discovery and scraping</li>
-                  <li><code className="bg-amber-100 px-1 rounded">OPENAI_API_KEY</code> - Required for AI insights</li>
-                  <li><code className="bg-amber-100 px-1 rounded">TELEGRAM_BOT_TOKEN</code> + <code className="bg-amber-100 px-1 rounded">TELEGRAM_CHAT_ID</code> - Required for notifications</li>
-                </ul>
-              </div>
-            </div>
-          )}
+               <div className="mt-6 p-4 bg-amber-50 border border-amber-200 rounded-lg">
+                 <h3 className="font-medium text-amber-800 mb-2">How to Configure</h3>
+                 <p className="text-sm text-amber-700 mb-2">API keys must be set as environment variables on the backend server (Render):</p>
+                 <ul className="text-sm text-amber-700 space-y-1 list-disc list-inside">
+                   <li><code className="bg-amber-100 px-1 rounded">OLOSTEP_API_KEY</code> - Required for competitor discovery and scraping</li>
+                   <li><code className="bg-amber-100 px-1 rounded">OPENAI_API_KEY</code> - Required for AI insights</li>
+                   <li><code className="bg-amber-100 px-1 rounded">TELEGRAM_BOT_TOKEN</code> + <code className="bg-amber-100 px-1 rounded">TELEGRAM_CHAT_ID</code> - Required for notifications</li>
+                 </ul>
+               </div>
+             </div>
+           )}
 
-          {/* Appearance Tab */}
+           {/* Notifications Tab */}
+           {activeTab === 'notifications' && (
+             <div className="bg-white rounded-xl border border-slate-200 shadow-sm p-6">
+               <h2 className="text-lg font-semibold text-slate-900 mb-2">Notifications</h2>
+               <p className="text-slate-500 mb-6">Configure when you receive Telegram notifications. Requires Telegram Bot Token and Chat ID to be configured on the server.</p>
+
+               {/* Telegram Connection Status */}
+               <div className="mb-6 p-4 bg-slate-50 rounded-lg border border-slate-200">
+                 <div className="flex items-center justify-between">
+                   <div className="flex items-center gap-3">
+                     <div className={clsx(
+                       'w-10 h-10 rounded-lg flex items-center justify-center',
+                       telegramStatus.configured ? 'bg-green-100 text-green-600' : 'bg-slate-100 text-slate-400'
+                     )}>
+                       {telegramStatus.configured ? <CheckCircle size={20} /> : <XCircle size={20} />}
+                     </div>
+                     <div>
+                       <h3 className="font-medium text-slate-900">Telegram Bot</h3>
+                       <p className="text-sm text-slate-500">
+                         {telegramStatus.configured 
+                           ? 'Connected and ready to send notifications' 
+                           : 'Not configured - set TELEGRAM_BOT_TOKEN and TELEGRAM_CHAT_ID on the server'}
+                       </p>
+                     </div>
+                   </div>
+                   {telegramStatus.configured && (
+                     <button
+                       onClick={handleTestTelegram}
+                       disabled={testSending || saving === 'notifications'}
+                       className={clsx(
+                         'inline-flex items-center gap-2 px-4 py-2 rounded-lg font-medium transition-colors',
+                         testSending ? 'bg-slate-300 text-slate-500 cursor-not-allowed' : 'bg-purple-600 text-white hover:bg-purple-700'
+                       )}
+                     >
+                       {testSending ? <Loader2 size={18} className="animate-spin" /> : <Send size={18} />}
+                       {testSending ? 'Sending...' : 'Send Test Notification'}
+                     </button>
+                   )}
+                 </div>
+               </div>
+
+               {/* Notification Preferences Form */}
+               <form onSubmit={handleSaveNotifications} className="space-y-6 max-w-2xl">
+                 <div className="p-4 bg-slate-50 rounded-lg border border-slate-200">
+                   <h3 className="font-medium text-slate-900 mb-4">Telegram Notifications</h3>
+                   <label className="flex items-center justify-between cursor-pointer">
+                     <div>
+                       <p className="font-medium text-slate-900">Enable Telegram Notifications</p>
+                       <p className="text-sm text-slate-500">Master toggle for all Telegram notifications</p>
+                     </div>
+                     <input
+                       type="checkbox"
+                       name="telegram_enabled"
+                       checked={notificationPrefs.telegram_enabled}
+                       className="w-5 h-5 text-purple-600 border-slate-300 rounded focus:ring-purple-500 focus:ring-2"
+                     />
+                   </label>
+                 </div>
+
+                 <div className="p-4 bg-slate-50 rounded-lg border border-slate-200">
+                   <h3 className="font-medium text-slate-900 mb-4">Scan Events</h3>
+                   <div className="space-y-3">
+                     <label className="flex items-center justify-between cursor-pointer">
+                       <div>
+                         <p className="font-medium text-slate-900">Scan Completed</p>
+                         <p className="text-sm text-slate-500">Notify when a competitor scan finishes</p>
+                       </div>
+                       <input
+                         type="checkbox"
+                         name="notify_scan_complete"
+                         checked={notificationPrefs.notify_scan_complete}
+                         disabled={!notificationPrefs.telegram_enabled}
+                         className="w-5 h-5 text-purple-600 border-slate-300 rounded focus:ring-purple-500 focus:ring-2"
+                       />
+                     </label>
+                   </div>
+                 </div>
+
+                 <div className="p-4 bg-slate-50 rounded-lg border border-slate-200">
+                   <h3 className="font-medium text-slate-900 mb-4">Price Changes</h3>
+                   <div className="space-y-3">
+                     <label className="flex items-center justify-between cursor-pointer">
+                       <div>
+                         <p className="font-medium text-slate-900">Price Increase</p>
+                         <p className="text-sm text-slate-500">Notify when a competitor raises a product price</p>
+                       </div>
+                       <input
+                         type="checkbox"
+                         name="notify_price_increase"
+                         checked={notificationPrefs.notify_price_increase}
+                         disabled={!notificationPrefs.telegram_enabled}
+                         className="w-5 h-5 text-purple-600 border-slate-300 rounded focus:ring-purple-500 focus:ring-2"
+                       />
+                     </label>
+                     <label className="flex items-center justify-between cursor-pointer">
+                       <div>
+                         <p className="font-medium text-slate-900">Price Decrease</p>
+                         <p className="text-sm text-slate-500">Notify when a competitor lowers a product price</p>
+                       </div>
+                       <input
+                         type="checkbox"
+                         name="notify_price_decrease"
+                         checked={notificationPrefs.notify_price_decrease}
+                         disabled={!notificationPrefs.telegram_enabled}
+                         className="w-5 h-5 text-purple-600 border-slate-300 rounded focus:ring-purple-500 focus:ring-2"
+                       />
+                     </label>
+                   </div>
+                 </div>
+
+                 <div className="p-4 bg-slate-50 rounded-lg border border-slate-200">
+                   <h3 className="font-medium text-slate-900 mb-4">Availability Changes</h3>
+                   <div className="space-y-3">
+                     <label className="flex items-center justify-between cursor-pointer">
+                       <div>
+                         <p className="font-medium text-slate-900">Availability Change</p>
+                         <p className="text-sm text-slate-500">Notify when a product goes in/out of stock</p>
+                       </div>
+                       <input
+                         type="checkbox"
+                         name="notify_availability_change"
+                         checked={notificationPrefs.notify_availability_change}
+                         disabled={!notificationPrefs.telegram_enabled}
+                         className="w-5 h-5 text-purple-600 border-slate-300 rounded focus:ring-purple-500 focus:ring-2"
+                       />
+                     </label>
+                   </div>
+                 </div>
+
+                 <div className="p-4 bg-slate-50 rounded-lg border border-slate-200">
+                   <h3 className="font-medium text-slate-900 mb-4">AI Insights</h3>
+                   <div className="space-y-3">
+                     <label className="flex items-center justify-between cursor-pointer">
+                       <div>
+                         <p className="font-medium text-slate-900">New Insight Generated</p>
+                         <p className="text-sm text-slate-500">Notify when AI generates a new strategic insight</p>
+                       </div>
+                       <input
+                         type="checkbox"
+                         name="notify_new_insight"
+                         checked={notificationPrefs.notify_new_insight}
+                         disabled={!notificationPrefs.telegram_enabled}
+                         className="w-5 h-5 text-purple-600 border-slate-300 rounded focus:ring-purple-500 focus:ring-2"
+                       />
+                     </label>
+                   </div>
+                 </div>
+
+                 <div className="pt-4 flex items-center gap-4">
+                   <button
+                     type="submit"
+                     disabled={saving === 'notifications' || !telegramStatus.configured}
+                     className={clsx(
+                       'inline-flex items-center gap-2 px-6 py-2.5 rounded-lg font-medium transition-colors',
+                       saving === 'notifications' || !telegramStatus.configured 
+                         ? 'bg-slate-300 text-slate-500 cursor-not-allowed' 
+                         : 'bg-purple-600 text-white hover:bg-purple-700'
+                     )}
+                   >
+                     {saving === 'notifications' ? <Loader2 size={18} className="animate-spin" /> : <Save size={18} />}
+                     {saving === 'notifications' ? 'Saving...' : 'Save Changes'}
+                   </button>
+                   {!telegramStatus.configured && (
+                     <span className="text-sm text-slate-500">Configure Telegram on the server to enable</span>
+                   )}
+                 </div>
+               </form>
+             </div>
+           )}
+
+           {/* Appearance Tab */}
           {activeTab === 'appearance' && (
             <div className="bg-white rounded-xl border border-slate-200 shadow-sm p-6">
               <h2 className="text-lg font-semibold text-slate-900 mb-2">Appearance</h2>

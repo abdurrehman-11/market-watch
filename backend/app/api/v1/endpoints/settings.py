@@ -14,8 +14,10 @@ from app.models.base import (
     ProductSnapshot,
     Change,
     Insight,
+    NotificationPreference,
 )
 from app.core.config import get_settings
+from app.services.telegram import get_telegram_service
 
 router = APIRouter()
 
@@ -70,6 +72,36 @@ class ProfileUpdate(BaseModel):
             if len(v) > 200:
                 raise ValueError("Location must be 200 characters or less")
         return v
+
+
+class NotificationPreferencesResponse(BaseModel):
+    telegram_enabled: bool
+    notify_scan_complete: bool
+    notify_price_increase: bool
+    notify_price_decrease: bool
+    notify_availability_change: bool
+    notify_new_insight: bool
+
+
+class NotificationPreferencesUpdate(BaseModel):
+    telegram_enabled: Optional[bool] = None
+    notify_scan_complete: Optional[bool] = None
+    notify_price_increase: Optional[bool] = None
+    notify_price_decrease: Optional[bool] = None
+    notify_availability_change: Optional[bool] = None
+    notify_new_insight: Optional[bool] = None
+
+
+class TelegramStatusResponse(BaseModel):
+    configured: bool
+    bot_token_set: bool
+    chat_id_set: bool
+
+
+class TelegramTestResponse(BaseModel):
+    ok: bool
+    message_id: Optional[int] = None
+    error: Optional[str] = None
 
 
 @router.get("/integrations", response_model=IntegrationStatusResponse)
@@ -217,4 +249,111 @@ async def delete_account():
     raise HTTPException(
         status_code=501,
         detail="Account deletion requires authentication. This is a single-user MVP without user accounts. Use the Business DELETE endpoint (/api/v1/businesses/{id}) with explicit ID if needed."
+    )
+
+
+@router.get("/telegram/status", response_model=TelegramStatusResponse)
+async def get_telegram_status():
+    """Get Telegram connection status without exposing secrets."""
+    settings = get_settings()
+    return TelegramStatusResponse(
+        configured=bool(settings.telegram_bot_token and settings.telegram_chat_id),
+        bot_token_set=bool(settings.telegram_bot_token),
+        chat_id_set=bool(settings.telegram_chat_id),
+    )
+
+
+@router.post("/telegram/test", response_model=TelegramTestResponse)
+async def send_test_telegram():
+    """Send a test Telegram notification."""
+    telegram = get_telegram_service()
+    result = await telegram.send_test_message()
+    return TelegramTestResponse(ok=result.ok, message_id=result.message_id, error=result.error)
+
+
+@router.get("/notifications", response_model=NotificationPreferencesResponse)
+async def get_notification_preferences(session: AsyncSession = Depends(get_session)):
+    """Get notification preferences for the first business."""
+    result = await session.execute(select(Business).order_by(Business.created_at).limit(1))
+    business = result.scalar_one_or_none()
+    if not business:
+        # Return defaults if no business exists
+        return NotificationPreferencesResponse(
+            telegram_enabled=False,
+            notify_scan_complete=True,
+            notify_price_increase=True,
+            notify_price_decrease=True,
+            notify_availability_change=True,
+            notify_new_insight=True,
+        )
+    
+    prefs_result = await session.execute(
+        select(NotificationPreference).where(NotificationPreference.business_id == business.id)
+    )
+    prefs = prefs_result.scalar_one_or_none()
+    
+    if not prefs:
+        # Return defaults if no preferences exist yet
+        return NotificationPreferencesResponse(
+            telegram_enabled=False,
+            notify_scan_complete=True,
+            notify_price_increase=True,
+            notify_price_decrease=True,
+            notify_availability_change=True,
+            notify_new_insight=True,
+        )
+    
+    return NotificationPreferencesResponse(
+        telegram_enabled=prefs.telegram_enabled,
+        notify_scan_complete=prefs.notify_scan_complete,
+        notify_price_increase=prefs.notify_price_increase,
+        notify_price_decrease=prefs.notify_price_decrease,
+        notify_availability_change=prefs.notify_availability_change,
+        notify_new_insight=prefs.notify_new_insight,
+    )
+
+
+@router.patch("/notifications", response_model=NotificationPreferencesResponse)
+async def update_notification_preferences(
+    data: NotificationPreferencesUpdate,
+    session: AsyncSession = Depends(get_session)
+):
+    """Update notification preferences for the first business."""
+    result = await session.execute(select(Business).order_by(Business.created_at).limit(1))
+    business = result.scalar_one_or_none()
+    if not business:
+        raise HTTPException(status_code=404, detail="No business found")
+    
+    prefs_result = await session.execute(
+        select(NotificationPreference).where(NotificationPreference.business_id == business.id)
+    )
+    prefs = prefs_result.scalar_one_or_none()
+    
+    if not prefs:
+        prefs = NotificationPreference(business_id=business.id)
+        session.add(prefs)
+    
+    if data.telegram_enabled is not None:
+        prefs.telegram_enabled = data.telegram_enabled
+    if data.notify_scan_complete is not None:
+        prefs.notify_scan_complete = data.notify_scan_complete
+    if data.notify_price_increase is not None:
+        prefs.notify_price_increase = data.notify_price_increase
+    if data.notify_price_decrease is not None:
+        prefs.notify_price_decrease = data.notify_price_decrease
+    if data.notify_availability_change is not None:
+        prefs.notify_availability_change = data.notify_availability_change
+    if data.notify_new_insight is not None:
+        prefs.notify_new_insight = data.notify_new_insight
+    
+    await session.commit()
+    await session.refresh(prefs)
+    
+    return NotificationPreferencesResponse(
+        telegram_enabled=prefs.telegram_enabled,
+        notify_scan_complete=prefs.notify_scan_complete,
+        notify_price_increase=prefs.notify_price_increase,
+        notify_price_decrease=prefs.notify_price_decrease,
+        notify_availability_change=prefs.notify_availability_change,
+        notify_new_insight=prefs.notify_new_insight,
     )

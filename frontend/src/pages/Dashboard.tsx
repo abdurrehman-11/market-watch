@@ -13,9 +13,10 @@ import {
   DollarSign,
   Clock,
   Lightbulb,
+  History,
 } from 'lucide-react'
 import { clsx } from 'clsx'
-import { api, Business, Competitor, ProductSnapshot, Change, Insight, InsightGenerate } from '../lib/api'
+import { api, Business, Competitor, ProductSnapshot, Change, Insight, InsightGenerate, ScanRunResponse } from '../lib/api'
 import { PriceTrendsChart } from '../components/charts/PriceTrendsChart'
 import { MetricCard } from '../components/MetricCard'
 import { InsightCard } from '../components/InsightCard'
@@ -29,6 +30,7 @@ interface DashboardData {
   snapshots: ProductSnapshot[]
   changes: Change[]
   insights: Insight[]
+  scanRuns: ScanRunResponse[]
 }
 
 export default function Dashboard() {
@@ -41,20 +43,29 @@ export default function Dashboard() {
   const [scanMessage, setScanMessage] = useState<string | null>(null)
 
   const fetchDashboardData = useCallback(async () => {
+    if (!selectedBusinessId) {
+      // Still need businesses for the selector
+      const businesses = await api.businesses.list()
+      if (businesses.length > 0) {
+        setSelectedBusinessId(businesses[0].id)
+      }
+      setData({ businesses, competitors: [], snapshots: [], changes: [], insights: [], scanRuns: [] })
+      setIsLoading(false)
+      return
+    }
+
     try {
       setIsLoading(true)
       setError(null)
-      const [businesses, competitors, snapshots, changes, insights] = await Promise.all([
+      const [businesses, competitors, snapshots, changes, insights, scanRuns] = await Promise.all([
         api.businesses.list(),
         api.competitors.list(),
         api.snapshots.list(),
         api.changes.list(),
         api.insights.list(),
+        api.scans.listRuns(selectedBusinessId, 10),
       ])
-      setData({ businesses, competitors, snapshots, changes, insights })
-      if (!selectedBusinessId && businesses.length > 0) {
-        setSelectedBusinessId(businesses[0].id)
-      }
+      setData({ businesses, competitors, snapshots, changes, insights, scanRuns })
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to load dashboard data')
     } finally {
@@ -113,12 +124,15 @@ export default function Dashboard() {
     const uniqueProducts = new Set(data.snapshots.map(s => s.product_name).filter(Boolean)).size
     const priceChanges = data.changes.filter(c => c.field === 'price').length
     
+    // Use scan runs for last scan time - this reflects actual scan executions
+    const lastScan = data.scanRuns.length > 0
+      ? new Date(data.scanRuns[0].started_at).toLocaleDateString()
+      : 'Never'
+
     return {
       competitorsMonitored: data.competitors.length,
       productsTracked: uniqueProducts,
-      lastScan: data.snapshots.length > 0 
-        ? new Date(Math.max(...data.snapshots.map(s => new Date(s.collected_at).getTime()))).toLocaleDateString()
-        : 'Never',
+      lastScan,
       priceChanges,
     }
   }
@@ -317,6 +331,75 @@ export default function Dashboard() {
               />
             )}
           </div>
+        </div>
+
+        <div className="mb-8">
+          <h2 className="text-lg font-semibold text-slate-900 mb-4 flex items-center gap-2">
+            <History className="w-5 h-5 text-purple-600" />
+            Scan History
+          </h2>
+          {data?.scanRuns && data.scanRuns.length > 0 ? (
+            <div className="overflow-x-auto">
+              <table className="w-full text-sm">
+                <thead>
+                  <tr className="text-left text-slate-500 border-b border-slate-200">
+                    <th className="pb-2 font-medium">Status</th>
+                    <th className="pb-2 font-medium">Started</th>
+                    <th className="pb-2 font-medium">Completed</th>
+                    <th className="pb-2 font-medium">Competitors</th>
+                    <th className="pb-2 font-medium">Pages</th>
+                    <th className="pb-2 font-medium">Products</th>
+                    <th className="pb-2 font-medium">Changes</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {data.scanRuns.map((run) => (
+                    <tr key={run.id} className="hover:bg-slate-50">
+                      <td className="py-2">
+                        <span className={clsx(
+                          'inline-flex items-center px-2 py-1 rounded-full text-xs font-medium',
+                          run.status === 'completed' && 'bg-green-100 text-green-800',
+                          run.status === 'running' && 'bg-blue-100 text-blue-800 animate-pulse',
+                          run.status === 'pending' && 'bg-slate-100 text-slate-800',
+                          run.status === 'failed' && 'bg-red-100 text-red-800',
+                          run.status === 'partial' && 'bg-amber-100 text-amber-800'
+                        )}>
+                          {run.status}
+                        </span>
+                      </td>
+                      <td className="py-2 text-slate-700">
+                        {new Date(run.started_at).toLocaleString()}
+                      </td>
+                      <td className="py-2 text-slate-700">
+                        {run.completed_at ? new Date(run.completed_at).toLocaleString() : '-'}
+                      </td>
+                      <td className="py-2 text-slate-700">{run.competitors_scanned}</td>
+                      <td className="py-2 text-slate-700">{run.pages_scraped}</td>
+                      <td className="py-2 text-slate-700">{run.products_extracted}</td>
+                      <td className="py-2 text-slate-700">
+                        {run.changes_detected > 0 ? (
+                          <span className="font-medium text-purple-600">{run.changes_detected}</span>
+                        ) : (
+                          '0'
+                        )}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          ) : (
+            <EmptyState
+              icon={<History className="w-12 h-12 text-slate-300" />}
+              title="No scans yet"
+              description="Run a scan to start monitoring competitors and see history here."
+              action={{
+                label: 'Run Scan',
+                onClick: handleRunScan,
+                disabled: isScanning || !selectedBusinessId
+              }}
+            />
+          )}
         </div>
       </div>
     </div>

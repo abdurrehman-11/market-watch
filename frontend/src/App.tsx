@@ -7,6 +7,7 @@ import Competitors from './pages/Competitors'
 import Changes from './pages/Changes'
 import Settings from './pages/Settings'
 import NotFound from './pages/NotFound'
+import { ThemeProvider } from './context/ThemeProvider'
 
 const router = createBrowserRouter([
   {
@@ -24,5 +25,9 @@ const router = createBrowserRouter([
 ])
 
 export default function App() {
-  return <RouterProvider router={router} fallbackElement={<div className="min-h-screen flex items-center justify-center">Loading...</div>} />
+  return (
+    <ThemeProvider>
+      <RouterProvider router={router} fallbackElement={<div className="min-h-screen flex items-center justify-center">Loading...</div>} />
+    </ThemeProvider>
+  )
 }

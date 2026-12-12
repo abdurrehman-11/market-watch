@@ -12,8 +12,11 @@ from app.models.base import (
     Change,
     Insight,
     Competitor,
+    Business,
+    NotificationPreference,
 )
 from app.services.llm_service import get_llm_service, LLMError
+from app.services.telegram import get_telegram_service
 
 logger = logging.getLogger(__name__)
 
@@ -97,6 +100,12 @@ class AIInsightService:
             change.ai_explained = True
             await self.session.flush()
             
+            # Send notification for new insight (fire and forget)
+            try:
+                await self._send_insight_notification(insight, context)
+            except Exception as e:
+                logger.warning(f"Failed to send insight notification: {e}")
+            
             return insight
 
         except LLMError as e:
@@ -140,6 +149,12 @@ class AIInsightService:
             self.session.add(insight)
             await self.session.flush()
             insights.append(insight)
+            
+            # Send notification for new strategic insight (fire and forget)
+            try:
+                await self._send_insight_notification(insight, None)
+            except Exception as e:
+                logger.warning(f"Failed to send strategic insight notification: {e}")
 
         except LLMError as e:
             logger.warning(f"LLM error generating strategic insight: {e.message}")
@@ -147,6 +162,46 @@ class AIInsightService:
             logger.exception(f"Unexpected error generating strategic insight: {e}")
 
         return insights
+
+    async def _send_insight_notification(self, insight: Insight, context: Optional[ChangeContext]):
+        """Send Telegram notification for new insight if enabled."""
+        prefs_stmt = select(NotificationPreference).where(NotificationPreference.business_id == insight.business_id)
+        prefs_result = await self.session.execute(prefs_stmt)
+        prefs = prefs_result.scalar_one_or_none()
+        
+        if not prefs or not prefs.telegram_enabled or not prefs.notify_new_insight:
+            return
+        
+        telegram = get_telegram_service()
+        if not telegram.is_configured():
+            return
+        
+        # Get business name
+        business_stmt = select(Business).where(Business.id == insight.business_id)
+        business_result = await self.session.execute(business_stmt)
+        business = business_result.scalar_one_or_none()
+        business_name = business.name if business else "Unknown Business"
+        
+        # Get source URL
+        source_url = None
+        if context and context.monitor_url:
+            source_url = context.monitor_url
+        elif insight.evidence_refs and insight.evidence_refs.get("source_urls"):
+            urls = insight.evidence_refs.get("source_urls", [])
+            if urls:
+                source_url = urls[0]
+        
+        try:
+            text = telegram.format_new_insight(
+                business_name=business_name,
+                insight_title=insight.title,
+                insight_summary=insight.evidence_refs.get("summary", "") if insight.evidence_refs else "",
+                severity=insight.severity,
+                source_url=source_url,
+            )
+            await telegram.send_message(text)
+        except Exception as e:
+            logger.warning(f"Failed to send insight notification: {e}")
 
     async def _build_change_context(self, change: Change) -> Optional[ChangeContext]:
         from app.models.base import Monitor, ProductSnapshot

@@ -288,6 +288,42 @@ export interface ExportData {
   exported_at: string
 }
 
+export interface NotificationPreferences {
+  telegram_enabled: boolean
+  notify_scan_complete: boolean
+  notify_price_increase: boolean
+  notify_price_decrease: boolean
+  notify_availability_change: boolean
+  notify_new_insight: boolean
+}
+
+export interface NotificationPreferencesUpdate {
+  telegram_enabled?: boolean
+  notify_scan_complete?: boolean
+  notify_price_increase?: boolean
+  notify_price_decrease?: boolean
+  notify_availability_change?: boolean
+  notify_new_insight?: boolean
+}
+
+export interface TelegramStatus {
+  configured: boolean
+  bot_token_set: boolean
+  chat_id_set: boolean
+}
+
+export interface TelegramTestResponse {
+  ok: boolean
+  message_id: number | null
+  error: string | null
+}
+
+export interface TelegramTestRequest {
+  chat_id: string
+  bot_token: string
+  message?: string
+}
+
 export const api = {
   businesses: {
     list: () => request<Business[]>('/businesses'),
@@ -304,6 +340,7 @@ export const api = {
   },
   scans: {
     run: (data: ScanRun) => request<ScanResult>('/scans/run', { method: 'POST', body: JSON.stringify(data) }),
+    listRuns: (businessId: string, limit?: number) => request<ScanRunResponse[]>(`/scans/runs?business_id=${businessId}${limit ? `&limit=${limit}` : ''}`),
   },
   changes: {
     list: () => request<Change[]>('/changes'),
@@ -327,5 +364,13 @@ export const api = {
     getIntegrations: () => request<IntegrationStatusResponse>('/settings/integrations'),
     getScanSettings: () => request<ScanSettingsResponse>('/settings/scan'),
     exportData: () => request<ExportData>('/settings/export'),
+    getTelegramStatus: () => request<TelegramStatus>('/settings/telegram/status'),
+    sendTestTelegram: () => request<TelegramTestResponse>('/settings/telegram/test', { method: 'POST' }),
+    getNotificationPreferences: () => request<NotificationPreferences>('/settings/notifications'),
+    updateNotificationPreferences: (data: NotificationPreferencesUpdate) => request<NotificationPreferences>('/settings/notifications', { method: 'PATCH', body: JSON.stringify(data) }),
+  },
+  telegram: {
+    test: (data: TelegramTestRequest) => request<TelegramTestResponse>('/telegram/test', { method: 'POST', body: JSON.stringify(data) }),
+    testConfigured: () => request<TelegramTestResponse>('/telegram/test-configured', { method: 'POST' }),
   },
 }
