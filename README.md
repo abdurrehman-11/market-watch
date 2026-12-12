@@ -342,6 +342,7 @@ npm run dev
 
 ## Related Documentation
 
+- [Deployment Guide](DEPLOYMENT.md) - Production deployment to Render + Vercel
 - [Backend README](backend/README.md) - Backend-specific setup
 - [Frontend README](frontend/README.md) - Frontend-specific setup
 - [AGENTS.md](AGENTS.md) - Development workflow and team coordination

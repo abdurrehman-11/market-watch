@@ -1,0 +1,53 @@
+# Render.com deployment configuration for Market Watch Backend
+# https://render.com/docs/render-yaml
+
+services:
+  # Backend API service
+  - type: web
+    name: market-watch-api
+    runtime: python
+    rootDir: backend
+    buildCommand: |
+      pip install --upgrade pip
+      pip install -r requirements.txt
+    startCommand: gunicorn app.main:app --workers 2 --worker-class uvicorn.workers.UvicornWorker --bind 0.0.0.0:$PORT
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.11.0
+      - key: DATABASE_URL
+        fromDatabase:
+          name: market-watch-db
+          property: connectionString
+      - key: OLOSTEP_API_KEY
+        sync: false
+      - key: OLOSTEP_BASE_URL
+        value: https://api.olostep.com
+      - key: OPENAI_API_KEY
+        sync: false
+      - key: OPENAI_BASE_URL
+        sync: false
+      - key: OPENAI_MODEL
+        value: gpt-4o-mini
+      - key: TELEGRAM_BOT_TOKEN
+        sync: false
+      - key: TELEGRAM_CHAT_ID
+        sync: false
+      - key: ALLOWED_ORIGINS
+        value: https://market-watch.vercel.app
+      - key: DEBUG
+        value: "false"
+      - key: HOST
+        value: 0.0.0.0
+      - key: PORT
+        value: 10000
+    healthCheckPath: /health
+    autoDeploy: true
+
+  # Frontend is deployed separately to Vercel
+
+databases:
+  - name: market-watch-db
+    databaseName: market_watch
+    user: market_watch_user
+    plan: starter
+    ipAllowList: []

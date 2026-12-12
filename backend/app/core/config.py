@@ -1,26 +1,57 @@
 from functools import lru_cache
+from typing import List
 
 from pydantic_settings import BaseSettings
+from pydantic import field_validator
 
 
 class Settings(BaseSettings):
     app_name: str = "Market Watch"
     debug: bool = False
 
+    # Database - supports both SQLite (local) and PostgreSQL (production)
     database_url: str = "sqlite+aiosqlite:///./market_watch.db"
 
+    # Olostep API
     olostep_api_key: str | None = None
     olostep_base_url: str = "https://api.olostep.com"
 
+    # OpenAI-compatible LLM
     openai_api_key: str | None = None
     openai_base_url: str | None = None
     openai_model: str = "gpt-4o-mini"
 
+    # Telegram
     telegram_bot_token: str | None = None
     telegram_chat_id: str | None = None
 
-    class Config:
-        env_file = ".env"
+    # CORS - comma-separated list of allowed origins
+    allowed_origins: str = "http://localhost:5173,http://127.0.0.1:5173"
+
+    # Server
+    host: str = "0.0.0.0"
+    port: int = 8000
+
+    @field_validator("allowed_origins")
+    @classmethod
+    def parse_allowed_origins(cls, v: str) -> List[str]:
+        return [origin.strip() for origin in v.split(",") if origin.strip()]
+
+    @field_validator("database_url")
+    @classmethod
+    def validate_database_url(cls, v: str) -> str:
+        # Ensure PostgreSQL URLs use the correct async driver
+        if v.startswith("postgresql://"):
+            return v.replace("postgresql://", "postgresql+asyncpg://", 1)
+        if v.startswith("postgres://"):
+            return v.replace("postgres://", "postgresql+asyncpg://", 1)
+        return v
+
+    model_config = {
+        "env_file": ".env",
+        "case_sensitive": False,
+        "extra": "ignore",
+    }
 
 
 @lru_cache
