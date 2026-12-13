@@ -3,7 +3,7 @@ export const API_BASE = import.meta.env.VITE_API_BASE ?? '/api'
 export const AUTH_TOKEN_KEY = 'market_watch_access_token'
 export const AUTH_TOKEN_CLEARED_EVENT = 'market-watch:token-cleared'
 
-const PUBLIC_PATHS = ['/login', '/signup']
+const PUBLIC_PATHS = ['/', '/landing', '/login', '/signup']
 let unauthorizedRedirectInProgress = false
 
 export function getAccessToken(): string | null {
@@ -22,10 +22,19 @@ export function clearAccessToken(): void {
 function handleUnauthorized(path: string): void {
   // Login/signup failures are shown on those pages themselves; only an
   // expired/invalid session on a protected page triggers the redirect.
-  const isAuthAttempt = path.startsWith('/auth/login') || path.startsWith('/auth/signup')
-  if (isAuthAttempt) return
+  const isCredentialAttempt = path.startsWith('/auth/login') || path.startsWith('/auth/signup')
+  if (isCredentialAttempt) return
 
   clearAccessToken()
+
+  // A failed session probe (/auth/me) only means the stored token is no
+  // longer valid. AuthContext reacts by clearing the user, after which the
+  // route guards render the public page or redirect to /login as
+  // appropriate. Hard-navigating here would bounce visitors off public
+  // pages (e.g. the landing page at / and /landing) whenever an expired
+  // token happened to be stored.
+  const isSessionProbe = path.startsWith('/auth/me')
+  if (isSessionProbe) return
 
   const onPublicPage = PUBLIC_PATHS.includes(window.location.pathname)
   if (!onPublicPage && !unauthorizedRedirectInProgress) {
