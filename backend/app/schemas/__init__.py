@@ -1,8 +1,9 @@
+import re
 import uuid
 from datetime import datetime
 from typing import Optional
 
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from app.schemas.olostep import (
     SearchRequest,
@@ -30,6 +31,10 @@ from app.schemas.product import (
 from app.models.base import ScanStatus
 
 __all__ = [
+    "UserCreate",
+    "UserLogin",
+    "UserOut",
+    "TokenResponse",
     "BusinessBase",
     "BusinessCreate",
     "Business",
@@ -92,6 +97,7 @@ class BusinessCreate(BusinessBase):
 
 class Business(BusinessBase):
     id: uuid.UUID
+    owner_id: Optional[uuid.UUID] = None
     created_at: datetime
 
     model_config = ConfigDict(from_attributes=True)
@@ -218,3 +224,57 @@ class ProductSnapshot(BaseModel):
     extraction_method: str
 
     model_config = ConfigDict(from_attributes=True)
+
+
+_EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
+
+
+def _validate_email(value: str) -> str:
+    normalized = value.strip().lower()
+    if len(normalized) > 320 or not _EMAIL_RE.match(normalized):
+        raise ValueError("Invalid email address")
+    return normalized
+
+
+class UserCreate(BaseModel):
+    name: str = Field(min_length=1, max_length=200)
+    email: str
+    password: str = Field(min_length=8, max_length=128)
+
+    @field_validator("name")
+    @classmethod
+    def validate_name(cls, v: str) -> str:
+        v = v.strip()
+        if not v:
+            raise ValueError("Name cannot be empty")
+        return v
+
+    @field_validator("email")
+    @classmethod
+    def validate_email(cls, v: str) -> str:
+        return _validate_email(v)
+
+
+class UserLogin(BaseModel):
+    email: str
+    password: str = Field(min_length=1, max_length=128)
+
+    @field_validator("email")
+    @classmethod
+    def validate_email(cls, v: str) -> str:
+        return _validate_email(v)
+
+
+class UserOut(BaseModel):
+    id: uuid.UUID
+    name: str
+    email: str
+    created_at: datetime
+
+    model_config = ConfigDict(from_attributes=True)
+
+
+class TokenResponse(BaseModel):
+    access_token: str
+    token_type: str = "bearer"
+    user: UserOut

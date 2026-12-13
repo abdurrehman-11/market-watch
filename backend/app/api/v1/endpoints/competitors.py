@@ -4,8 +4,10 @@ from sqlalchemy import select
 from typing import Optional, List
 import uuid
 
+from app.api.v1.deps import get_first_owned_business, get_owned_business
+from app.core.security import get_current_user
 from app.db.session import get_session
-from app.models.base import Competitor, Business
+from app.models.base import Competitor, User
 from app.schemas import Competitor as CompetitorSchema, CompetitorCreate
 from app.schemas.olostep import SearchRequest, ErrorResponse
 from app.services.olostep import search_competitors, OlostepError
@@ -34,15 +36,17 @@ async def discover_competitors(request: SearchRequest):
 @router.get("", response_model=List[CompetitorSchema])
 async def list_competitors(
     business_id: Optional[uuid.UUID] = Query(None),
-    session: AsyncSession = Depends(get_session)
+    session: AsyncSession = Depends(get_session),
+    current_user: User = Depends(get_current_user),
 ):
-    """List competitors for a business. Uses first business if none specified."""
+    """List competitors for a business. Uses the user's first business if none specified."""
     if business_id is None:
-        result = await session.execute(select(Business).order_by(Business.created_at).limit(1))
-        business = result.scalar_one_or_none()
+        business = await get_first_owned_business(session, current_user.id)
         if not business:
             return []
         business_id = business.id
+    else:
+        await get_owned_business(session, business_id, current_user.id)
 
     stmt = select(Competitor).where(Competitor.business_id == business_id).order_by(Competitor.discovered_at.desc())
     result = await session.execute(stmt)
@@ -52,14 +56,12 @@ async def list_competitors(
 @router.post("", response_model=CompetitorSchema, status_code=201)
 async def create_competitor(
     data: CompetitorCreate,
-    session: AsyncSession = Depends(get_session)
+    session: AsyncSession = Depends(get_session),
+    current_user: User = Depends(get_current_user),
 ):
     """Create a new competitor for a business."""
-    # Verify business exists
-    result = await session.execute(select(Business).where(Business.id == data.business_id))
-    business = result.scalar_one_or_none()
-    if not business:
-        raise HTTPException(status_code=404, detail="Business not found")
+    # Verify the business exists and belongs to the current user
+    await get_owned_business(session, data.business_id, current_user.id)
 
     # Check for duplicate website
     existing = await session.execute(

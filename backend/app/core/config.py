@@ -9,6 +9,11 @@ class Settings(BaseSettings):
     app_name: str = "Market Watch"
     debug: bool = False
 
+    # Authentication - SECRET_KEY must be set via environment in every
+    # real deployment; there is intentionally no default value.
+    secret_key: str = ""
+    access_token_expire_minutes: int = 60 * 24
+
     # Database - supports both SQLite (local) and PostgreSQL (production)
     database_url: str = "sqlite+aiosqlite:///./market_watch.db"
 

@@ -7,10 +7,11 @@ services:
     name: market-watch-api
     runtime: python
     rootDir: backend
+    plan: free
     buildCommand: |
       pip install --upgrade pip
       pip install -r requirements.txt
-    startCommand: gunicorn app.main:app --workers 2 --worker-class uvicorn.workers.UvicornWorker --bind 0.0.0.0:$PORT
+    startCommand: python -m alembic upgrade head && gunicorn app.main:app --workers 1 --worker-class uvicorn.workers.UvicornWorker --timeout 120 --bind 0.0.0.0:$PORT
     envVars:
       - key: PYTHON_VERSION
         value: 3.11.0
@@ -18,6 +19,8 @@ services:
         fromDatabase:
           name: market-watch-db
           property: connectionString
+      - key: SECRET_KEY
+        sync: false
       - key: OLOSTEP_API_KEY
         sync: false
       - key: OLOSTEP_BASE_URL
@@ -49,5 +52,5 @@ databases:
   - name: market-watch-db
     databaseName: market_watch
     user: market_watch_user
-    plan: starter
+    plan: free
     ipAllowList: []

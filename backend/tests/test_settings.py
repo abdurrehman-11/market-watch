@@ -197,7 +197,7 @@ async def test_delete_account_disabled_returns_501():
         
         delete_resp = await client.request("DELETE", "/api/v1/settings/account?confirm=DELETE")
         assert delete_resp.status_code == 501
-        assert "authentication" in delete_resp.json()["detail"].lower()
+        assert "not available" in delete_resp.json()["detail"].lower()
 
 
 @pytest.mark.asyncio

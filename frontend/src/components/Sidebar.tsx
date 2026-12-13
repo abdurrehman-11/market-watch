@@ -1,12 +1,13 @@
 import { Link, useLocation } from 'react-router-dom'
-import { 
-  LayoutDashboard, 
-  Building2, 
-  Users, 
-  Activity, 
+import {
+  LayoutDashboard,
+  Building2,
+  Users,
+  Activity,
   Settings,
   ChevronLeft,
-  ChevronRight
+  ChevronRight,
+  LogOut
 } from 'lucide-react'
 import { clsx } from 'clsx'
 
@@ -15,6 +16,13 @@ interface SidebarProps {
   onToggle?: () => void
   profileName?: string
   profileEmail?: string
+  onLogout?: () => void
+}
+
+function getInitials(name: string): string {
+  const parts = name.trim().split(/\s+/).filter(Boolean)
+  if (parts.length === 0) return 'MW'
+  return parts.slice(0, 2).map((part) => part[0]!.toUpperCase()).join('')
 }
 
 const navigation = [
@@ -25,7 +33,7 @@ const navigation = [
   { name: 'Settings', href: '/settings', icon: Settings },
 ]
 
-export function Sidebar({ isCollapsed = false, onToggle, profileName = 'Market Watch User', profileEmail = 'admin@marketwatch.app' }: SidebarProps) {
+export function Sidebar({ isCollapsed = false, onToggle, profileName = 'Market Watch User', profileEmail = 'admin@marketwatch.app', onLogout }: SidebarProps) {
   const location = useLocation()
 
   return (
@@ -79,16 +87,33 @@ export function Sidebar({ isCollapsed = false, onToggle, profileName = 'Market W
           </ul>
         </nav>
 
-        <div className={clsx('p-3 border-t border-slate-800', isCollapsed && 'hidden')}>
-          <div className="flex items-center gap-3 px-3 py-2">
-            <div className="w-8 h-8 rounded-full bg-purple-600/30 flex items-center justify-center flex-shrink-0">
-              <span className="text-purple-300 font-medium text-sm">MW</span>
+        <div className="border-t border-slate-800 p-3">
+          {!isCollapsed && (
+            <div className="flex items-center gap-3 px-3 py-2">
+              <div className="flex h-8 w-8 items-center justify-center rounded-full bg-purple-600/30 flex-shrink-0">
+                <span className="text-purple-300 font-medium text-sm">{getInitials(profileName)}</span>
+              </div>
+              <div className="flex-1 min-w-0">
+                <p className="text-sm font-medium text-white truncate">{profileName}</p>
+                <p className="text-xs text-slate-400 truncate">{profileEmail}</p>
+              </div>
             </div>
-            <div className="flex-1 min-w-0">
-              <p className="text-sm font-medium text-white truncate">{profileName}</p>
-              <p className="text-xs text-slate-400 truncate">{profileEmail}</p>
-            </div>
-          </div>
+          )}
+          {onLogout && (
+            <button
+              type="button"
+              onClick={onLogout}
+              title={isCollapsed ? 'Log out' : undefined}
+              aria-label="Log out"
+              className={clsx(
+                'flex w-full items-center gap-2.5 rounded-lg px-3 py-2.5 text-sm font-medium text-slate-300 transition hover:bg-slate-800/50 hover:text-white',
+                isCollapsed && 'justify-center px-0'
+              )}
+            >
+              <LogOut size={18} className="flex-shrink-0 text-purple-300" aria-hidden="true" />
+              {!isCollapsed && <span>Log out</span>}
+            </button>
+          )}
         </div>
       </div>
     </aside>

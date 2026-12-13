@@ -1,15 +1,14 @@
 import { useState, useEffect } from 'react'
-import { Outlet } from 'react-router-dom'
+import { Outlet, useNavigate } from 'react-router-dom'
 import { Sidebar } from './Sidebar'
 import { clsx } from 'clsx'
-import { api } from '@/lib/api'
+import { useAuth } from '@/context/useAuth'
 
 export function Layout() {
+  const { user, logout } = useAuth()
+  const navigate = useNavigate()
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false)
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false)
-  const [profileName, setProfileName] = useState('Market Watch User')
-  const [profileEmail, setProfileEmail] = useState('admin@marketwatch.app')
-  const [profileLoaded, setProfileLoaded] = useState(false)
 
   useEffect(() => {
     const handleResize = () => {
@@ -21,23 +20,10 @@ export function Layout() {
     return () => window.removeEventListener('resize', handleResize)
   }, [])
 
-  useEffect(() => {
-    const fetchProfile = async () => {
-      try {
-        const profile = await api.settings.getProfile()
-        if (profile.name) {
-          setProfileName(profile.name)
-        }
-        // Use a generic email since we don't have user accounts
-        setProfileEmail('marketwatch.app')
-      } catch (error) {
-        console.warn('Failed to load profile:', error)
-      } finally {
-        setProfileLoaded(true)
-      }
-    }
-    fetchProfile()
-  }, [])
+  const handleLogout = () => {
+    logout()
+    navigate('/login', { replace: true })
+  }
 
   const toggleSidebar = () => {
     if (window.innerWidth < 1024) {
@@ -52,8 +38,9 @@ export function Layout() {
       <Sidebar
         isCollapsed={isSidebarCollapsed || isMobileMenuOpen}
         onToggle={toggleSidebar}
-        profileName={profileLoaded ? profileName : 'Loading...'}
-        profileEmail={profileLoaded ? profileEmail : ''}
+        profileName={user?.name ?? 'Loading...'}
+        profileEmail={user?.email ?? ''}
+        onLogout={handleLogout}
       />
       
       <div

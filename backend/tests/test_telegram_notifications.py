@@ -222,13 +222,13 @@ class TestNotificationPreferences:
         app.dependency_overrides.clear()
 
     @pytest.mark.asyncio
-    async def test_get_notification_preferences_with_business(self, session):
+    async def test_get_notification_preferences_with_business(self, session, current_user):
         """Test preferences with existing business but no prefs."""
         from app.db.session import get_session
         from app.main import app
         from app.models.base import Business
 
-        business = Business(name="Test Business")
+        business = Business(name="Test Business", owner_id=current_user.id)
         session.add(business)
         await session.commit()
 
@@ -247,13 +247,13 @@ class TestNotificationPreferences:
         app.dependency_overrides.clear()
 
     @pytest.mark.asyncio
-    async def test_update_notification_preferences(self, session):
+    async def test_update_notification_preferences(self, session, current_user):
         """Test updating notification preferences."""
         from app.db.session import get_session
         from app.main import app
         from app.models.base import Business
 
-        business = Business(name="Test Business")
+        business = Business(name="Test Business", owner_id=current_user.id)
         session.add(business)
         await session.commit()
 

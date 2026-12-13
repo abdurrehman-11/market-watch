@@ -6,8 +6,11 @@ info:
 servers:
   - url: http://localhost:8000
     description: Local development
+security:
+  - bearerAuth: []
 tags:
   - name: health
+  - name: auth
   - name: businesses
   - name: competitors
   - name: monitors
@@ -21,12 +24,64 @@ paths:
     get:
       tags: [health]
       summary: Health check
+      security: []
       responses:
         '200':
           description: OK
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Health' }
+
+  /api/v1/auth/signup:
+    post:
+      tags: [auth]
+      summary: Register a user (passwords stored as Argon2id hashes)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/UserCreate' }
+      responses:
+        '201':
+          description: User created; returns an access token
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/TokenResponse' }
+        '409':
+          description: Email already registered
+
+  /api/v1/auth/login:
+    post:
+      tags: [auth]
+      summary: Log in with email and password
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/UserLogin' }
+      responses:
+        '200':
+          description: Access token
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/TokenResponse' }
+        '401':
+          description: Incorrect email or password
+
+  /api/v1/auth/me:
+    get:
+      tags: [auth]
+      summary: Get the authenticated user
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Current user
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/UserOut' }
+        '401':
+          description: Missing, invalid, or expired token
 
   /api/v1/businesses:
     get:
@@ -208,7 +263,43 @@ paths:
               schema: { $ref: '#/components/schemas/TelegramTestResponse' }
 
 components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
   schemas:
+    UserCreate:
+      type: object
+      required: [name, email, password]
+      properties:
+        name: { type: string }
+        email: { type: string, format: email }
+        password: { type: string, minLength: 8 }
+
+    UserLogin:
+      type: object
+      required: [email, password]
+      properties:
+        email: { type: string, format: email }
+        password: { type: string }
+
+    UserOut:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        email: { type: string }
+        created_at: { type: string, format: date-time }
+
+    TokenResponse:
+      type: object
+      properties:
+        access_token: { type: string }
+        token_type: { type: string, example: bearer }
+        user: { $ref: '#/components/schemas/UserOut' }
+
     Health:
       type: object
       properties:
@@ -219,6 +310,7 @@ components:
       type: object
       properties:
         id: { type: string, format: uuid }
+        owner_id: { type: string, format: uuid, nullable: true }
         name: { type: string }
         website: { type: string, nullable: true }
         industry: { type: string, nullable: true }

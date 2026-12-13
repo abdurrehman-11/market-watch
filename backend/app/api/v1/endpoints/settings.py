@@ -5,9 +5,10 @@ from typing import Optional
 from datetime import datetime
 from pydantic import BaseModel, HttpUrl, field_validator
 
+from app.api.v1.deps import get_first_owned_business
+from app.core.security import get_current_user
 from app.db.session import get_session
 from app.models.base import (
-    Business,
     Competitor,
     Monitor,
     ScanRun,
@@ -15,6 +16,7 @@ from app.models.base import (
     Change,
     Insight,
     NotificationPreference,
+    User,
 )
 from app.core.config import get_settings
 from app.services.telegram import get_telegram_service
@@ -146,10 +148,12 @@ async def get_scan_settings():
 
 
 @router.get("/profile")
-async def get_profile(session: AsyncSession = Depends(get_session)):
-    """Get the first business as the profile (since no auth system exists)."""
-    result = await session.execute(select(Business).order_by(Business.created_at).limit(1))
-    business = result.scalar_one_or_none()
+async def get_profile(
+    session: AsyncSession = Depends(get_session),
+    current_user: User = Depends(get_current_user),
+):
+    """Get the current user's first business as the profile."""
+    business = await get_first_owned_business(session, current_user.id)
     if not business:
         return {"name": None, "website": None, "industry": None, "location": None, "created_at": None}
     return {
@@ -164,11 +168,11 @@ async def get_profile(session: AsyncSession = Depends(get_session)):
 @router.patch("/profile")
 async def update_profile(
     data: ProfileUpdate,
-    session: AsyncSession = Depends(get_session)
+    session: AsyncSession = Depends(get_session),
+    current_user: User = Depends(get_current_user),
 ):
-    """Update the first business profile."""
-    result = await session.execute(select(Business).order_by(Business.created_at).limit(1))
-    business = result.scalar_one_or_none()
+    """Update the current user's first business profile."""
+    business = await get_first_owned_business(session, current_user.id)
     if not business:
         raise HTTPException(status_code=404, detail="No business found")
     
@@ -206,10 +210,12 @@ def serialize(obj):
 
 
 @router.get("/export")
-async def export_data(session: AsyncSession = Depends(get_session)):
-    """Export all data for the first business."""
-    result = await session.execute(select(Business).order_by(Business.created_at).limit(1))
-    business = result.scalar_one_or_none()
+async def export_data(
+    session: AsyncSession = Depends(get_session),
+    current_user: User = Depends(get_current_user),
+):
+    """Export all data for the current user's first business."""
+    business = await get_first_owned_business(session, current_user.id)
     if not business:
         raise HTTPException(status_code=404, detail="No business found")
     
@@ -245,10 +251,10 @@ async def export_data(session: AsyncSession = Depends(get_session)):
 
 @router.delete("/account")
 async def delete_account():
-    """Account deletion requires authentication - not available in single-user MVP."""
+    """Account deletion is not implemented yet."""
     raise HTTPException(
         status_code=501,
-        detail="Account deletion requires authentication. This is a single-user MVP without user accounts. Use the Business DELETE endpoint (/api/v1/businesses/{id}) with explicit ID if needed."
+        detail="Account deletion is not available yet. Contact an administrator to remove this account."
     )
 
 
@@ -272,10 +278,12 @@ async def send_test_telegram():
 
 
 @router.get("/notifications", response_model=NotificationPreferencesResponse)
-async def get_notification_preferences(session: AsyncSession = Depends(get_session)):
-    """Get notification preferences for the first business."""
-    result = await session.execute(select(Business).order_by(Business.created_at).limit(1))
-    business = result.scalar_one_or_none()
+async def get_notification_preferences(
+    session: AsyncSession = Depends(get_session),
+    current_user: User = Depends(get_current_user),
+):
+    """Get notification preferences for the current user's first business."""
+    business = await get_first_owned_business(session, current_user.id)
     if not business:
         # Return defaults if no business exists
         return NotificationPreferencesResponse(
@@ -316,11 +324,11 @@ async def get_notification_preferences(session: AsyncSession = Depends(get_sessi
 @router.patch("/notifications", response_model=NotificationPreferencesResponse)
 async def update_notification_preferences(
     data: NotificationPreferencesUpdate,
-    session: AsyncSession = Depends(get_session)
+    session: AsyncSession = Depends(get_session),
+    current_user: User = Depends(get_current_user),
 ):
-    """Update notification preferences for the first business."""
-    result = await session.execute(select(Business).order_by(Business.created_at).limit(1))
-    business = result.scalar_one_or_none()
+    """Update notification preferences for the current user's first business."""
+    business = await get_first_owned_business(session, current_user.id)
     if not business:
         raise HTTPException(status_code=404, detail="No business found")
     

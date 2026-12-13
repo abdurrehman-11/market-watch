@@ -16,16 +16,40 @@ class ScanStatus(str, PyEnum):
     PARTIAL = "partial"
 
 
+class User(Base):
+    __tablename__ = "users"
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    name: Mapped[str] = mapped_column(String(200), nullable=False)
+    # Always stored normalized (stripped + lowercased) by the API schemas.
+    email: Mapped[str] = mapped_column(String(320), nullable=False, unique=True, index=True)
+    password_hash: Mapped[str] = mapped_column(String(255), nullable=False)
+    created_at: Mapped[object] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    updated_at: Mapped[object] = mapped_column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now())
+
+    businesses: Mapped[list["Business"]] = relationship(back_populates="owner")
+
+
+def normalize_email(email: str) -> str:
+    return email.strip().lower()
+
+
 class Business(Base):
     __tablename__ = "businesses"
 
     id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    # Nullable for migration compatibility: pre-auth rows have NULL and are
+    # invisible to every user until backfilled to a specific account.
+    owner_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("users.id", ondelete="SET NULL"), nullable=True, index=True
+    )
     name: Mapped[str] = mapped_column(String(200), nullable=False)
     website: Mapped[str | None] = mapped_column(Text, nullable=True)
     industry: Mapped[str | None] = mapped_column(String(100), nullable=True)
     location: Mapped[str | None] = mapped_column(String(200), nullable=True)
     created_at: Mapped[object] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
+    owner: Mapped["User | None"] = relationship(back_populates="businesses")
     competitors: Mapped[list["Competitor"]] = relationship(back_populates="business", cascade="all, delete-orphan")
     monitors: Mapped[list["Monitor"]] = relationship(back_populates="business", cascade="all, delete-orphan")
     scan_runs: Mapped[list["ScanRun"]] = relationship(back_populates="business", cascade="all, delete-orphan")

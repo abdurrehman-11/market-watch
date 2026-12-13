@@ -1,10 +1,85 @@
 export const API_BASE = import.meta.env.VITE_API_BASE ?? '/api'
 
+export const AUTH_TOKEN_KEY = 'market_watch_access_token'
+export const AUTH_TOKEN_CLEARED_EVENT = 'market-watch:token-cleared'
+
+const PUBLIC_PATHS = ['/login', '/signup']
+let unauthorizedRedirectInProgress = false
+
+export function getAccessToken(): string | null {
+  return localStorage.getItem(AUTH_TOKEN_KEY)
+}
+
+export function setAccessToken(token: string): void {
+  localStorage.setItem(AUTH_TOKEN_KEY, token)
+}
+
+export function clearAccessToken(): void {
+  localStorage.removeItem(AUTH_TOKEN_KEY)
+  window.dispatchEvent(new Event(AUTH_TOKEN_CLEARED_EVENT))
+}
+
+function handleUnauthorized(path: string): void {
+  // Login/signup failures are shown on those pages themselves; only an
+  // expired/invalid session on a protected page triggers the redirect.
+  const isAuthAttempt = path.startsWith('/auth/login') || path.startsWith('/auth/signup')
+  if (isAuthAttempt) return
+
+  clearAccessToken()
+
+  const onPublicPage = PUBLIC_PATHS.includes(window.location.pathname)
+  if (!onPublicPage && !unauthorizedRedirectInProgress) {
+    unauthorizedRedirectInProgress = true
+    window.location.assign('/login')
+  }
+}
+
+export function getApiErrorMessage(error: unknown, fallback: string): string {
+  if (!(error instanceof Error)) return fallback
+  if (error.message.includes('Failed to fetch')) {
+    return 'Cannot reach the server. Check your connection (and that the backend is running), then try again.'
+  }
+
+  const jsonStart = error.message.indexOf('{')
+  if (jsonStart === -1) return fallback
+
+  try {
+    const parsed = JSON.parse(error.message.slice(jsonStart)) as { detail?: unknown }
+    if (typeof parsed.detail === 'string' && parsed.detail) {
+      return parsed.detail
+    }
+    if (Array.isArray(parsed.detail) && parsed.detail.length > 0) {
+      const messages = parsed.detail.map((item) => {
+        const loc = (item as { loc?: unknown[] })?.loc
+        const msg = (item as { msg?: string })?.msg
+        const field = Array.isArray(loc) ? String(loc[loc.length - 1]) : null
+        return field && msg ? `${field}: ${msg}` : msg ?? 'Invalid input'
+      })
+      return messages.join('. ')
+    }
+  } catch {
+    return fallback
+  }
+  return fallback
+}
+
 export async function request<T>(path: string, init?: RequestInit): Promise<T> {
+  const headers: Record<string, string> = {
+    'Content-Type': 'application/json',
+    ...(init?.headers as Record<string, string> | undefined),
+  }
+  const token = getAccessToken()
+  if (token && !headers.Authorization) {
+    headers.Authorization = `Bearer ${token}`
+  }
+
   const res = await fetch(`${API_BASE}${path}`, {
-    headers: { 'Content-Type': 'application/json', ...(init?.headers ?? {}) },
     ...init,
+    headers,
   })
+  if (res.status === 401) {
+    handleUnauthorized(path)
+  }
   if (!res.ok) {
     throw new Error(`API ${res.status} ${await res.text()}`)
   }
@@ -246,6 +321,19 @@ export interface ErrorResponse {
   status_code: number
 }
 
+export interface AuthUser {
+  id: string
+  name: string
+  email: string
+  created_at: string
+}
+
+export interface TokenResponse {
+  access_token: string
+  token_type: string
+  user: AuthUser
+}
+
 export interface Profile {
   name: string | null
   website: string | null
@@ -325,6 +413,14 @@ export interface TelegramTestRequest {
 }
 
 export const api = {
+  auth: {
+    signup: (data: { name: string; email: string; password: string }) =>
+      request<TokenResponse>('/auth/signup', { method: 'POST', body: JSON.stringify(data) }),
+    login: (data: { email: string; password: string }) =>
+      request<TokenResponse>('/auth/login', { method: 'POST', body: JSON.stringify(data) }),
+    me: () => request<AuthUser>('/auth/me'),
+  },
+
   businesses: {
     list: () => request<Business[]>('/businesses'),
     create: (data: BusinessCreate) => request<Business>('/businesses', { method: 'POST', body: JSON.stringify(data) }),
