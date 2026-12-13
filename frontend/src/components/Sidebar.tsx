@@ -12,7 +12,10 @@ import {
 import { clsx } from 'clsx'
 
 interface SidebarProps {
+  /** Desktop icon-only collapse (lg and up). */
   isCollapsed?: boolean
+  /** Mobile drawer visibility (below lg). */
+  isMobileOpen?: boolean
   onToggle?: () => void
   profileName?: string
   profileEmail?: string
@@ -33,30 +36,36 @@ const navigation = [
   { name: 'Settings', href: '/settings', icon: Settings },
 ]
 
-export function Sidebar({ isCollapsed = false, onToggle, profileName = 'Market Watch User', profileEmail = 'admin@marketwatch.app', onLogout }: SidebarProps) {
+export function Sidebar({ isCollapsed = false, isMobileOpen = false, onToggle, profileName = 'Market Watch User', profileEmail = 'admin@marketwatch.app', onLogout }: SidebarProps) {
   const location = useLocation()
+  // Icon-only rendering applies to the collapsed desktop rail only; the
+  // mobile drawer always shows labels when open.
+  const effectiveCollapsed = isCollapsed && !isMobileOpen
 
   return (
     <aside
       className={clsx(
-        'fixed inset-y-0 left-0 z-50 bg-slate-950 text-white transition-all duration-300 flex flex-col',
-        isCollapsed ? 'w-20' : 'w-64'
+        'fixed inset-y-0 left-0 z-50 bg-slate-950 text-white transition-transform duration-300 flex flex-col',
+        isMobileOpen ? 'translate-x-0' : '-translate-x-full',
+        'lg:translate-x-0',
+        effectiveCollapsed ? 'lg:w-20' : 'lg:w-64',
+        'w-64'
       )}
       aria-label="Main navigation"
     >
       <div className="flex flex-col h-full">
-        <div className={clsx('flex items-center justify-between h-16 px-4 border-b border-slate-800', isCollapsed && 'justify-center')}>
-          <Link to="/" className={clsx('flex items-center gap-2 font-bold text-xl text-white transition-opacity', isCollapsed && 'opacity-0 w-0')}>
+        <div className={clsx('flex items-center justify-between h-16 px-4 border-b border-slate-800', effectiveCollapsed && 'justify-center')}>
+          <Link to="/" className={clsx('flex items-center gap-2 font-bold text-xl text-white transition-opacity', effectiveCollapsed && 'opacity-0 w-0')}>
             <span className="text-purple-400">▣</span>
             <span>Market Watch</span>
           </Link>
           <button
             onClick={onToggle}
-            className={clsx('text-slate-400 hover:text-white transition-colors p-1 rounded', isCollapsed && 'ml-auto')}
-            aria-label={isCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-            aria-expanded={!isCollapsed}
+            className={clsx('text-slate-400 hover:text-white transition-colors p-1 rounded', effectiveCollapsed && 'ml-auto')}
+            aria-label={effectiveCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+            aria-expanded={!effectiveCollapsed}
           >
-            {isCollapsed ? <ChevronRight size={20} /> : <ChevronLeft size={20} />}
+            {effectiveCollapsed ? <ChevronRight size={20} /> : <ChevronLeft size={20} />}
           </button>
         </div>
 
@@ -73,13 +82,13 @@ export function Sidebar({ isCollapsed = false, onToggle, profileName = 'Market W
                       isActive
                         ? 'bg-purple-600/20 text-purple-300'
                         : 'text-slate-300 hover:bg-slate-800/50 hover:text-white',
-                      isCollapsed && 'justify-center'
+                      effectiveCollapsed && 'justify-center'
                     )}
                     aria-current={isActive ? 'page' : undefined}
-                    title={isCollapsed ? item.name : undefined}
+                    title={effectiveCollapsed ? item.name : undefined}
                   >
                     <item.icon size={20} className={clsx('flex-shrink-0', isActive && 'text-purple-300')} aria-hidden="true" />
-                    <span className={clsx('truncate', isCollapsed && 'hidden')}>{item.name}</span>
+                    <span className={clsx('truncate', effectiveCollapsed && 'hidden')}>{item.name}</span>
                   </Link>
                 </li>
               )
@@ -88,7 +97,7 @@ export function Sidebar({ isCollapsed = false, onToggle, profileName = 'Market W
         </nav>
 
         <div className="border-t border-slate-800 p-3">
-          {!isCollapsed && (
+          {!effectiveCollapsed && (
             <div className="flex items-center gap-3 px-3 py-2">
               <div className="flex h-8 w-8 items-center justify-center rounded-full bg-purple-600/30 flex-shrink-0">
                 <span className="text-purple-300 font-medium text-sm">{getInitials(profileName)}</span>
@@ -103,15 +112,15 @@ export function Sidebar({ isCollapsed = false, onToggle, profileName = 'Market W
             <button
               type="button"
               onClick={onLogout}
-              title={isCollapsed ? 'Log out' : undefined}
+              title={effectiveCollapsed ? 'Log out' : undefined}
               aria-label="Log out"
               className={clsx(
                 'flex w-full items-center gap-2.5 rounded-lg px-3 py-2.5 text-sm font-medium text-slate-300 transition hover:bg-slate-800/50 hover:text-white',
-                isCollapsed && 'justify-center px-0'
+                effectiveCollapsed && 'justify-center px-0'
               )}
             >
               <LogOut size={18} className="flex-shrink-0 text-purple-300" aria-hidden="true" />
-              {!isCollapsed && <span>Log out</span>}
+              {!effectiveCollapsed && <span>Log out</span>}
             </button>
           )}
         </div>

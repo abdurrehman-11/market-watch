@@ -16,9 +16,9 @@ interface InsightCardProps {
 
 export function InsightCard({ insight }: InsightCardProps) {
   const severityColors = {
-    high: 'bg-red-50 border-red-200 text-red-800',
-    medium: 'bg-amber-50 border-amber-200 text-amber-800',
-    low: 'bg-green-50 border-green-200 text-green-800',
+    high: 'bg-red-50 dark:bg-red-950/40 border-red-200 dark:border-red-800 text-red-800 dark:text-red-200',
+    medium: 'bg-amber-50 dark:bg-amber-900/20 border-amber-200 dark:border-amber-800 text-amber-800 dark:text-amber-200',
+    low: 'bg-green-50 dark:bg-green-950/40 border-green-200 dark:border-green-800 text-green-800 dark:text-green-200',
   }
 
   const categoryIcons = {
@@ -50,20 +50,20 @@ export function InsightCard({ insight }: InsightCardProps) {
         <div className="flex-1 min-w-0">
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2 flex-wrap">
-              <h4 className="text-sm font-medium text-slate-900">{insight.title}</h4>
+              <h4 className="text-sm font-medium text-slate-900 dark:text-slate-100">{insight.title}</h4>
               <span className={clsx('px-2 py-0.5 text-xs font-medium rounded-full', severityClass)}>
                 {insight.severity.charAt(0).toUpperCase() + insight.severity.slice(1)}
               </span>
-              <span className="px-2 py-0.5 text-xs font-medium rounded-full bg-slate-100 text-slate-700">
+              <span className="px-2 py-0.5 text-xs font-medium rounded-full bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300">
                 {categoryLabel}
               </span>
             </div>
           </div>
-          <p className="mt-1 text-sm text-slate-600">{insight.explanation}</p>
-          <div className="mt-2 flex items-center gap-3 text-xs text-slate-500">
+          <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">{insight.explanation}</p>
+          <div className="mt-2 flex items-center gap-3 text-xs text-slate-500 dark:text-slate-400">
             <span>Confidence: {Math.round(insight.confidence * 100)}%</span>
             <span>{new Date(insight.created_at).toLocaleString()}</span>
-            {insight.actionable && <span className="text-green-600 font-medium">Actionable</span>}
+            {insight.actionable && <span className="text-green-600 dark:text-green-400 font-medium">Actionable</span>}
           </div>
         </div>
       </div>

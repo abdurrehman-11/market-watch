@@ -182,7 +182,7 @@ export default function Settings() {
     return (
       <div className="p-6 space-y-6">
         <div className="flex items-center justify-center py-12">
-          <Loader2 className="w-8 h-8 text-purple-600 animate-spin" />
+          <Loader2 className="w-8 h-8 text-purple-600 dark:text-purple-400 animate-spin" />
         </div>
       </div>
     )
@@ -193,8 +193,8 @@ export default function Settings() {
       {showToast}
       
       <div>
-        <h1 className="text-2xl font-bold text-slate-900">Settings</h1>
-        <p className="text-slate-500 mt-1">Manage your account and application preferences</p>
+        <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-100">Settings</h1>
+        <p className="text-slate-500 dark:text-slate-400 mt-1">Manage your account and application preferences</p>
       </div>
 
       <div className="flex flex-col lg:flex-row gap-6">
@@ -216,7 +216,7 @@ export default function Settings() {
                   'w-full flex items-center gap-3 px-4 py-3 rounded-lg text-left text-sm font-medium transition-all duration-200',
                   activeTab === tab.id
                     ? 'bg-purple-600 text-white'
-                    : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
+                    : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-700 hover:text-slate-900 dark:hover:text-white'
                 )}
                 role="tab"
                 aria-selected={activeTab === tab.id}
@@ -232,52 +232,52 @@ export default function Settings() {
         <div className="flex-1 min-w-0">
           {/* Profile Tab */}
           {activeTab === 'profile' && (
-            <div className="bg-white rounded-xl border border-slate-200 shadow-sm p-6">
-              <h2 className="text-lg font-semibold text-slate-900 mb-6">Profile</h2>
-              <p className="text-slate-500 mb-6">Update your business profile information. This is used for identification in scans and reports.</p>
+            <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-700 shadow-sm p-6">
+              <h2 className="text-lg font-semibold text-slate-900 dark:text-slate-100 mb-6">Profile</h2>
+              <p className="text-slate-500 dark:text-slate-400 mb-6">Update your business profile information. This is used for identification in scans and reports.</p>
               
               <form onSubmit={handleSaveProfile} className="space-y-4 max-w-md">
                 <div>
-                  <label htmlFor="name" className="block text-sm font-medium text-slate-700 mb-1">Business Name</label>
+                  <label htmlFor="name" className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">Business Name</label>
                   <input
                     type="text"
                     id="name"
                     name="name"
                     defaultValue={profile.name || ''}
-                    className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent"
+                    className="w-full px-3 py-2 border border-slate-300 dark:border-slate-600 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent"
                     placeholder="Enter business name"
                   />
                 </div>
                 <div>
-                  <label htmlFor="website" className="block text-sm font-medium text-slate-700 mb-1">Website</label>
+                  <label htmlFor="website" className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">Website</label>
                   <input
                     type="url"
                     id="website"
                     name="website"
                     defaultValue={profile.website || ''}
-                    className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent"
+                    className="w-full px-3 py-2 border border-slate-300 dark:border-slate-600 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent"
                     placeholder="https://example.com"
                   />
                 </div>
                 <div>
-                  <label htmlFor="industry" className="block text-sm font-medium text-slate-700 mb-1">Industry</label>
+                  <label htmlFor="industry" className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">Industry</label>
                   <input
                     type="text"
                     id="industry"
                     name="industry"
                     defaultValue={profile.industry || ''}
-                    className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent"
+                    className="w-full px-3 py-2 border border-slate-300 dark:border-slate-600 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent"
                     placeholder="e.g., E-commerce, SaaS, Retail"
                   />
                 </div>
                 <div>
-                  <label htmlFor="location" className="block text-sm font-medium text-slate-700 mb-1">Location</label>
+                  <label htmlFor="location" className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">Location</label>
                   <input
                     type="text"
                     id="location"
                     name="location"
                     defaultValue={profile.location || ''}
-                    className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent"
+                    className="w-full px-3 py-2 border border-slate-300 dark:border-slate-600 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent"
                     placeholder="e.g., San Francisco, CA"
                   />
                 </div>
@@ -287,7 +287,7 @@ export default function Settings() {
                     disabled={saving === 'profile'}
                     className={clsx(
                       'inline-flex items-center justify-center gap-2 px-6 py-2.5 rounded-lg font-medium transition-colors',
-                      saving === 'profile' ? 'bg-slate-300 text-slate-500 cursor-not-allowed' : 'bg-purple-600 text-white hover:bg-purple-700'
+                      saving === 'profile' ? 'bg-slate-300 dark:bg-slate-700 text-slate-500 dark:text-slate-400 cursor-not-allowed' : 'bg-purple-600 text-white hover:bg-purple-700'
                     )}
                   >
                     {saving === 'profile' ? <Loader2 size={18} className="animate-spin" /> : <Save size={18} />}
@@ -297,7 +297,7 @@ export default function Settings() {
               </form>
 
               {profile.created_at && (
-                <div className="mt-6 pt-4 border-t border-slate-200 text-sm text-slate-500">
+                <div className="mt-6 pt-4 border-t border-slate-200 dark:border-slate-700 text-sm text-slate-500 dark:text-slate-400">
                   <p>Account created: {new Date(profile.created_at).toLocaleDateString()}</p>
                 </div>
               )}
@@ -306,28 +306,28 @@ export default function Settings() {
 
           {/* Integrations Tab */}
           {activeTab === 'integrations' && (
-            <div className="bg-white rounded-xl border border-slate-200 shadow-sm p-6">
-              <h2 className="text-lg font-semibold text-slate-900 mb-2">Integrations</h2>
-              <p className="text-slate-500 mb-6">View the status of external service integrations. API keys are configured via environment variables on the server.</p>
+            <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-700 shadow-sm p-6">
+              <h2 className="text-lg font-semibold text-slate-900 dark:text-slate-100 mb-2">Integrations</h2>
+              <p className="text-slate-500 dark:text-slate-400 mb-6">View the status of external service integrations. API keys are configured via environment variables on the server.</p>
               
               <div className="space-y-4">
                 {integrations.map((integration) => (
-                  <div key={integration.name} className="flex items-center justify-between p-4 bg-slate-50 rounded-lg border border-slate-200">
+                  <div key={integration.name} className="flex items-center justify-between p-4 bg-slate-50 dark:bg-slate-950 rounded-lg border border-slate-200 dark:border-slate-700">
                     <div className="flex items-center gap-4">
                       <div className={clsx(
                         'w-10 h-10 rounded-lg flex items-center justify-center',
-                        integration.configured ? 'bg-green-100 text-green-600' : 'bg-slate-100 text-slate-400'
+                        integration.configured ? 'bg-green-100 dark:bg-green-900/30 text-green-600 dark:text-green-400' : 'bg-slate-100 dark:bg-slate-800 text-slate-400'
                       )}>
                         {integration.configured ? <CheckCircle size={20} /> : <XCircle size={20} />}
                       </div>
                       <div>
-                        <h3 className="font-medium text-slate-900">{integration.name}</h3>
-                        <p className="text-sm text-slate-500">{integration.description}</p>
+                        <h3 className="font-medium text-slate-900 dark:text-slate-100">{integration.name}</h3>
+                        <p className="text-sm text-slate-500 dark:text-slate-400">{integration.description}</p>
                       </div>
                     </div>
                     <span className={clsx(
                       'px-3 py-1 rounded-full text-xs font-medium',
-                      integration.configured ? 'bg-green-100 text-green-700' : 'bg-slate-100 text-slate-600'
+                      integration.configured ? 'bg-green-100 dark:bg-green-900/30 text-green-700 dark:text-green-300' : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400'
                     )}>
                       {integration.configured ? 'Configured' : 'Not Configured'}
                     </span>
@@ -335,13 +335,13 @@ export default function Settings() {
                 ))}
               </div>
 
-               <div className="mt-6 p-4 bg-amber-50 border border-amber-200 rounded-lg">
-                 <h3 className="font-medium text-amber-800 mb-2">How to Configure</h3>
-                 <p className="text-sm text-amber-700 mb-2">API keys must be set as environment variables on the backend server (Render):</p>
-                 <ul className="text-sm text-amber-700 space-y-1 list-disc list-inside">
-                   <li><code className="bg-amber-100 px-1 rounded">OLOSTEP_API_KEY</code> - Required for competitor discovery and scraping</li>
-                   <li><code className="bg-amber-100 px-1 rounded">OPENAI_API_KEY</code> - Required for AI insights</li>
-                   <li><code className="bg-amber-100 px-1 rounded">TELEGRAM_BOT_TOKEN</code> + <code className="bg-amber-100 px-1 rounded">TELEGRAM_CHAT_ID</code> - Required for notifications</li>
+               <div className="mt-6 p-4 bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800 rounded-lg">
+                 <h3 className="font-medium text-amber-800 dark:text-amber-200 mb-2">How to Configure</h3>
+                 <p className="text-sm text-amber-700 dark:text-amber-300 mb-2">API keys must be set as environment variables on the backend server (Render):</p>
+                 <ul className="text-sm text-amber-700 dark:text-amber-300 space-y-1 list-disc list-inside">
+                   <li><code className="bg-amber-100 dark:bg-amber-900/40 px-1 rounded">OLOSTEP_API_KEY</code> - Required for competitor discovery and scraping</li>
+                   <li><code className="bg-amber-100 dark:bg-amber-900/40 px-1 rounded">OPENAI_API_KEY</code> - Required for AI insights</li>
+                   <li><code className="bg-amber-100 dark:bg-amber-900/40 px-1 rounded">TELEGRAM_BOT_TOKEN</code> + <code className="bg-amber-100 dark:bg-amber-900/40 px-1 rounded">TELEGRAM_CHAT_ID</code> - Required for notifications</li>
                  </ul>
                </div>
              </div>
@@ -349,23 +349,23 @@ export default function Settings() {
 
            {/* Notifications Tab */}
            {activeTab === 'notifications' && (
-             <div className="bg-white rounded-xl border border-slate-200 shadow-sm p-6">
-               <h2 className="text-lg font-semibold text-slate-900 mb-2">Notifications</h2>
-               <p className="text-slate-500 mb-6">Configure when you receive Telegram notifications. Requires Telegram Bot Token and Chat ID to be configured on the server.</p>
+             <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-700 shadow-sm p-6">
+               <h2 className="text-lg font-semibold text-slate-900 dark:text-slate-100 mb-2">Notifications</h2>
+               <p className="text-slate-500 dark:text-slate-400 mb-6">Configure when you receive Telegram notifications. Requires Telegram Bot Token and Chat ID to be configured on the server.</p>
 
                {/* Telegram Connection Status */}
-               <div className="mb-6 p-4 bg-slate-50 rounded-lg border border-slate-200">
+               <div className="mb-6 p-4 bg-slate-50 dark:bg-slate-950 rounded-lg border border-slate-200 dark:border-slate-700">
                  <div className="flex items-center justify-between">
                    <div className="flex items-center gap-3">
                      <div className={clsx(
                        'w-10 h-10 rounded-lg flex items-center justify-center',
-                       telegramStatus.configured ? 'bg-green-100 text-green-600' : 'bg-slate-100 text-slate-400'
+                       telegramStatus.configured ? 'bg-green-100 dark:bg-green-900/30 text-green-600 dark:text-green-400' : 'bg-slate-100 dark:bg-slate-800 text-slate-400'
                      )}>
                        {telegramStatus.configured ? <CheckCircle size={20} /> : <XCircle size={20} />}
                      </div>
                      <div>
-                       <h3 className="font-medium text-slate-900">Telegram Bot</h3>
-                       <p className="text-sm text-slate-500">
+                       <h3 className="font-medium text-slate-900 dark:text-slate-100">Telegram Bot</h3>
+                       <p className="text-sm text-slate-500 dark:text-slate-400">
                          {telegramStatus.configured 
                            ? 'Connected and ready to send notifications' 
                            : 'Not configured - set TELEGRAM_BOT_TOKEN and TELEGRAM_CHAT_ID on the server'}
@@ -378,7 +378,7 @@ export default function Settings() {
                        disabled={testSending || saving === 'notifications'}
                        className={clsx(
                          'inline-flex items-center gap-2 px-4 py-2 rounded-lg font-medium transition-colors',
-                         testSending ? 'bg-slate-300 text-slate-500 cursor-not-allowed' : 'bg-purple-600 text-white hover:bg-purple-700'
+                         testSending ? 'bg-slate-300 dark:bg-slate-700 text-slate-500 dark:text-slate-400 cursor-not-allowed' : 'bg-purple-600 text-white hover:bg-purple-700'
                        )}
                      >
                        {testSending ? <Loader2 size={18} className="animate-spin" /> : <Send size={18} />}
@@ -390,106 +390,106 @@ export default function Settings() {
 
                {/* Notification Preferences Form */}
                <form onSubmit={handleSaveNotifications} className="space-y-6 max-w-2xl">
-                 <div className="p-4 bg-slate-50 rounded-lg border border-slate-200">
-                   <h3 className="font-medium text-slate-900 mb-4">Telegram Notifications</h3>
+                 <div className="p-4 bg-slate-50 dark:bg-slate-950 rounded-lg border border-slate-200 dark:border-slate-700">
+                   <h3 className="font-medium text-slate-900 dark:text-slate-100 mb-4">Telegram Notifications</h3>
                    <label className="flex items-center justify-between cursor-pointer">
                      <div>
-                       <p className="font-medium text-slate-900">Enable Telegram Notifications</p>
-                       <p className="text-sm text-slate-500">Master toggle for all Telegram notifications</p>
+                       <p className="font-medium text-slate-900 dark:text-slate-100">Enable Telegram Notifications</p>
+                       <p className="text-sm text-slate-500 dark:text-slate-400">Master toggle for all Telegram notifications</p>
                      </div>
                      <input
                        type="checkbox"
                        name="telegram_enabled"
                        checked={notificationPrefs.telegram_enabled}
-                       className="w-5 h-5 text-purple-600 border-slate-300 rounded focus:ring-purple-500 focus:ring-2"
+                       className="w-5 h-5 text-purple-600 dark:text-purple-400 border-slate-300 dark:border-slate-600 rounded focus:ring-purple-500 focus:ring-2"
                      />
                    </label>
                  </div>
 
-                 <div className="p-4 bg-slate-50 rounded-lg border border-slate-200">
-                   <h3 className="font-medium text-slate-900 mb-4">Scan Events</h3>
+                 <div className="p-4 bg-slate-50 dark:bg-slate-950 rounded-lg border border-slate-200 dark:border-slate-700">
+                   <h3 className="font-medium text-slate-900 dark:text-slate-100 mb-4">Scan Events</h3>
                    <div className="space-y-3">
                      <label className="flex items-center justify-between cursor-pointer">
                        <div>
-                         <p className="font-medium text-slate-900">Scan Completed</p>
-                         <p className="text-sm text-slate-500">Notify when a competitor scan finishes</p>
+                         <p className="font-medium text-slate-900 dark:text-slate-100">Scan Completed</p>
+                         <p className="text-sm text-slate-500 dark:text-slate-400">Notify when a competitor scan finishes</p>
                        </div>
                        <input
                          type="checkbox"
                          name="notify_scan_complete"
                          checked={notificationPrefs.notify_scan_complete}
                          disabled={!notificationPrefs.telegram_enabled}
-                         className="w-5 h-5 text-purple-600 border-slate-300 rounded focus:ring-purple-500 focus:ring-2"
+                         className="w-5 h-5 text-purple-600 dark:text-purple-400 border-slate-300 dark:border-slate-600 rounded focus:ring-purple-500 focus:ring-2"
                        />
                      </label>
                    </div>
                  </div>
 
-                 <div className="p-4 bg-slate-50 rounded-lg border border-slate-200">
-                   <h3 className="font-medium text-slate-900 mb-4">Price Changes</h3>
+                 <div className="p-4 bg-slate-50 dark:bg-slate-950 rounded-lg border border-slate-200 dark:border-slate-700">
+                   <h3 className="font-medium text-slate-900 dark:text-slate-100 mb-4">Price Changes</h3>
                    <div className="space-y-3">
                      <label className="flex items-center justify-between cursor-pointer">
                        <div>
-                         <p className="font-medium text-slate-900">Price Increase</p>
-                         <p className="text-sm text-slate-500">Notify when a competitor raises a product price</p>
+                         <p className="font-medium text-slate-900 dark:text-slate-100">Price Increase</p>
+                         <p className="text-sm text-slate-500 dark:text-slate-400">Notify when a competitor raises a product price</p>
                        </div>
                        <input
                          type="checkbox"
                          name="notify_price_increase"
                          checked={notificationPrefs.notify_price_increase}
                          disabled={!notificationPrefs.telegram_enabled}
-                         className="w-5 h-5 text-purple-600 border-slate-300 rounded focus:ring-purple-500 focus:ring-2"
+                         className="w-5 h-5 text-purple-600 dark:text-purple-400 border-slate-300 dark:border-slate-600 rounded focus:ring-purple-500 focus:ring-2"
                        />
                      </label>
                      <label className="flex items-center justify-between cursor-pointer">
                        <div>
-                         <p className="font-medium text-slate-900">Price Decrease</p>
-                         <p className="text-sm text-slate-500">Notify when a competitor lowers a product price</p>
+                         <p className="font-medium text-slate-900 dark:text-slate-100">Price Decrease</p>
+                         <p className="text-sm text-slate-500 dark:text-slate-400">Notify when a competitor lowers a product price</p>
                        </div>
                        <input
                          type="checkbox"
                          name="notify_price_decrease"
                          checked={notificationPrefs.notify_price_decrease}
                          disabled={!notificationPrefs.telegram_enabled}
-                         className="w-5 h-5 text-purple-600 border-slate-300 rounded focus:ring-purple-500 focus:ring-2"
+                         className="w-5 h-5 text-purple-600 dark:text-purple-400 border-slate-300 dark:border-slate-600 rounded focus:ring-purple-500 focus:ring-2"
                        />
                      </label>
                    </div>
                  </div>
 
-                 <div className="p-4 bg-slate-50 rounded-lg border border-slate-200">
-                   <h3 className="font-medium text-slate-900 mb-4">Availability Changes</h3>
+                 <div className="p-4 bg-slate-50 dark:bg-slate-950 rounded-lg border border-slate-200 dark:border-slate-700">
+                   <h3 className="font-medium text-slate-900 dark:text-slate-100 mb-4">Availability Changes</h3>
                    <div className="space-y-3">
                      <label className="flex items-center justify-between cursor-pointer">
                        <div>
-                         <p className="font-medium text-slate-900">Availability Change</p>
-                         <p className="text-sm text-slate-500">Notify when a product goes in/out of stock</p>
+                         <p className="font-medium text-slate-900 dark:text-slate-100">Availability Change</p>
+                         <p className="text-sm text-slate-500 dark:text-slate-400">Notify when a product goes in/out of stock</p>
                        </div>
                        <input
                          type="checkbox"
                          name="notify_availability_change"
                          checked={notificationPrefs.notify_availability_change}
                          disabled={!notificationPrefs.telegram_enabled}
-                         className="w-5 h-5 text-purple-600 border-slate-300 rounded focus:ring-purple-500 focus:ring-2"
+                         className="w-5 h-5 text-purple-600 dark:text-purple-400 border-slate-300 dark:border-slate-600 rounded focus:ring-purple-500 focus:ring-2"
                        />
                      </label>
                    </div>
                  </div>
 
-                 <div className="p-4 bg-slate-50 rounded-lg border border-slate-200">
-                   <h3 className="font-medium text-slate-900 mb-4">AI Insights</h3>
+                 <div className="p-4 bg-slate-50 dark:bg-slate-950 rounded-lg border border-slate-200 dark:border-slate-700">
+                   <h3 className="font-medium text-slate-900 dark:text-slate-100 mb-4">AI Insights</h3>
                    <div className="space-y-3">
                      <label className="flex items-center justify-between cursor-pointer">
                        <div>
-                         <p className="font-medium text-slate-900">New Insight Generated</p>
-                         <p className="text-sm text-slate-500">Notify when AI generates a new strategic insight</p>
+                         <p className="font-medium text-slate-900 dark:text-slate-100">New Insight Generated</p>
+                         <p className="text-sm text-slate-500 dark:text-slate-400">Notify when AI generates a new strategic insight</p>
                        </div>
                        <input
                          type="checkbox"
                          name="notify_new_insight"
                          checked={notificationPrefs.notify_new_insight}
                          disabled={!notificationPrefs.telegram_enabled}
-                         className="w-5 h-5 text-purple-600 border-slate-300 rounded focus:ring-purple-500 focus:ring-2"
+                         className="w-5 h-5 text-purple-600 dark:text-purple-400 border-slate-300 dark:border-slate-600 rounded focus:ring-purple-500 focus:ring-2"
                        />
                      </label>
                    </div>
@@ -502,7 +502,7 @@ export default function Settings() {
                      className={clsx(
                        'inline-flex items-center gap-2 px-6 py-2.5 rounded-lg font-medium transition-colors',
                        saving === 'notifications' || !telegramStatus.configured 
-                         ? 'bg-slate-300 text-slate-500 cursor-not-allowed' 
+                         ? 'bg-slate-300 dark:bg-slate-700 text-slate-500 dark:text-slate-400 cursor-not-allowed' 
                          : 'bg-purple-600 text-white hover:bg-purple-700'
                      )}
                    >
@@ -510,7 +510,7 @@ export default function Settings() {
                      {saving === 'notifications' ? 'Saving...' : 'Save Changes'}
                    </button>
                    {!telegramStatus.configured && (
-                     <span className="text-sm text-slate-500">Configure Telegram on the server to enable</span>
+                     <span className="text-sm text-slate-500 dark:text-slate-400">Configure Telegram on the server to enable</span>
                    )}
                  </div>
                </form>
@@ -519,9 +519,9 @@ export default function Settings() {
 
            {/* Appearance Tab */}
           {activeTab === 'appearance' && (
-            <div className="bg-white rounded-xl border border-slate-200 shadow-sm p-6">
-              <h2 className="text-lg font-semibold text-slate-900 mb-2">Appearance</h2>
-              <p className="text-slate-500 mb-6">Customize the look and feel of Market Watch. Theme preference is saved in your browser.</p>
+            <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-700 shadow-sm p-6">
+              <h2 className="text-lg font-semibold text-slate-900 dark:text-slate-100 mb-2">Appearance</h2>
+              <p className="text-slate-500 dark:text-slate-400 mb-6">Customize the look and feel of Market Watch. Theme preference is saved in your browser.</p>
               
               <div className="grid gap-4 md:grid-cols-2 max-w-md">
                 {['light', 'dark'].map((t) => (
@@ -531,27 +531,27 @@ export default function Settings() {
                     className={clsx(
                       'p-6 rounded-xl border-2 transition-all duration-200 flex flex-col items-center gap-3',
                       theme === t
-                        ? 'border-purple-500 bg-purple-50'
-                        : 'border-slate-200 hover:border-slate-300'
+                        ? 'border-purple-500 bg-purple-50 dark:bg-purple-900/20'
+                        : 'border-slate-200 dark:border-slate-700 hover:border-slate-300 dark:hover:border-slate-500'
                     )}
                   >
                     <div className={clsx(
                       'w-16 h-16 rounded-lg flex items-center justify-center',
-                      t === 'light' ? 'bg-white border border-slate-200' : 'bg-slate-800 border border-slate-700'
+                      t === 'light' ? 'bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700' : 'bg-slate-800 border border-slate-700'
                     )}>
-                      {t === 'light' ? <Eye size={28} className="text-slate-600" /> : <EyeOff size={28} className="text-slate-400" />}
+                      {t === 'light' ? <Eye size={28} className="text-slate-600 dark:text-slate-400" /> : <EyeOff size={28} className="text-slate-400" />}
                     </div>
-                    <span className={clsx('font-medium', theme === t ? 'text-purple-700' : 'text-slate-700')}>
+                    <span className={clsx('font-medium', theme === t ? 'text-purple-700 dark:text-purple-300' : 'text-slate-700 dark:text-slate-300')}>
                       {t.charAt(0).toUpperCase() + t.slice(1)} Mode
                     </span>
-                    <span className={clsx('text-xs', theme === t ? 'text-purple-600' : 'text-slate-400')}>
+                    <span className={clsx('text-xs', theme === t ? 'text-purple-600 dark:text-purple-400' : 'text-slate-400')}>
                       {theme === t ? 'Active' : 'Click to enable'}
                     </span>
                   </button>
                 ))}
               </div>
 
-              <div className="mt-6 p-4 bg-slate-50 border border-slate-200 rounded-lg text-sm text-slate-600">
+              <div className="mt-6 p-4 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 rounded-lg text-sm text-slate-600 dark:text-slate-400">
                 <p>Theme preference is stored in your browser's local storage and will persist across sessions.</p>
               </div>
             </div>
@@ -559,58 +559,58 @@ export default function Settings() {
 
           {/* Scan Settings Tab */}
           {activeTab === 'scan' && (
-            <div className="bg-white rounded-xl border border-slate-200 shadow-sm p-6">
-              <h2 className="text-lg font-semibold text-slate-900 mb-2">Scan Settings</h2>
-              <p className="text-slate-500 mb-6">View current scan configuration limits. These are enforced by the backend and cannot be changed from the UI.</p>
+            <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-700 shadow-sm p-6">
+              <h2 className="text-lg font-semibold text-slate-900 dark:text-slate-100 mb-2">Scan Settings</h2>
+              <p className="text-slate-500 dark:text-slate-400 mb-6">View current scan configuration limits. These are enforced by the backend and cannot be changed from the UI.</p>
               
               <div className="grid gap-4 md:grid-cols-3 max-w-2xl">
-                <div className="p-4 bg-slate-50 rounded-lg border border-slate-200 text-center">
-                  <div className="text-3xl font-bold text-purple-600">{scanSettings.max_competitors_per_run}</div>
-                  <div className="text-sm text-slate-600 mt-1">Max Competitors per Run</div>
+                <div className="p-4 bg-slate-50 dark:bg-slate-950 rounded-lg border border-slate-200 dark:border-slate-700 text-center">
+                  <div className="text-3xl font-bold text-purple-600 dark:text-purple-400">{scanSettings.max_competitors_per_run}</div>
+                  <div className="text-sm text-slate-600 dark:text-slate-400 mt-1">Max Competitors per Run</div>
                 </div>
-                <div className="p-4 bg-slate-50 rounded-lg border border-slate-200 text-center">
-                  <div className="text-3xl font-bold text-purple-600">{scanSettings.max_pages_per_competitor}</div>
-                  <div className="text-sm text-slate-600 mt-1">Max Pages per Competitor</div>
+                <div className="p-4 bg-slate-50 dark:bg-slate-950 rounded-lg border border-slate-200 dark:border-slate-700 text-center">
+                  <div className="text-3xl font-bold text-purple-600 dark:text-purple-400">{scanSettings.max_pages_per_competitor}</div>
+                  <div className="text-sm text-slate-600 dark:text-slate-400 mt-1">Max Pages per Competitor</div>
                 </div>
-                <div className="p-4 bg-slate-50 rounded-lg border border-slate-200 text-center">
-                  <div className="text-sm font-mono font-bold text-purple-600">{scanSettings.default_cron}</div>
-                  <div className="text-sm text-slate-600 mt-1">Default Schedule (cron)</div>
+                <div className="p-4 bg-slate-50 dark:bg-slate-950 rounded-lg border border-slate-200 dark:border-slate-700 text-center">
+                  <div className="text-sm font-mono font-bold text-purple-600 dark:text-purple-400">{scanSettings.default_cron}</div>
+                  <div className="text-sm text-slate-600 dark:text-slate-400 mt-1">Default Schedule (cron)</div>
                 </div>
               </div>
 
-              <div className="mt-6 p-4 bg-amber-50 border border-amber-200 rounded-lg">
-                <h3 className="font-medium text-amber-800 mb-2">Limits Enforced</h3>
-                <ul className="text-sm text-amber-700 space-y-1 list-disc list-inside">
+              <div className="mt-6 p-4 bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800 rounded-lg">
+                <h3 className="font-medium text-amber-800 dark:text-amber-200 mb-2">Limits Enforced</h3>
+                <ul className="text-sm text-amber-700 dark:text-amber-300 space-y-1 list-disc list-inside">
                   <li>Maximum 3 competitors scanned per run</li>
                   <li>Maximum 10 pages scraped per run</li>
                   <li>Duplicate URLs are automatically deduplicated</li>
                   <li>Failed scrapes do not stop the entire scan</li>
                   <li>Different currencies are never compared</li>
                 </ul>
-                <p className="text-sm text-amber-700 mt-3">These limits are hardcoded in the backend for stability and API quota management.</p>
+                <p className="text-sm text-amber-700 dark:text-amber-300 mt-3">These limits are hardcoded in the backend for stability and API quota management.</p>
               </div>
             </div>
           )}
 
           {/* Data & Privacy Tab */}
           {activeTab === 'privacy' && (
-            <div className="bg-white rounded-xl border border-slate-200 shadow-sm p-6">
-              <h2 className="text-lg font-semibold text-slate-900 mb-2">Data & Privacy</h2>
-              <p className="text-slate-500 mb-6">Manage your data and export everything. Account deletion requires authentication and is not available in this single-user MVP.</p>
+            <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-700 shadow-sm p-6">
+              <h2 className="text-lg font-semibold text-slate-900 dark:text-slate-100 mb-2">Data & Privacy</h2>
+              <p className="text-slate-500 dark:text-slate-400 mb-6">Manage your data and export everything. Account deletion requires authentication and is not available in this single-user MVP.</p>
               
               <div className="space-y-6 max-w-2xl">
-                <div className="p-4 bg-slate-50 rounded-lg border border-slate-200">
+                <div className="p-4 bg-slate-50 dark:bg-slate-950 rounded-lg border border-slate-200 dark:border-slate-700">
                   <div className="flex items-center justify-between">
                     <div>
-                      <h3 className="font-medium text-slate-900">Export Data</h3>
-                      <p className="text-sm text-slate-500 mt-1">Download all your business data as a JSON file including competitors, scans, snapshots, changes, and insights.</p>
+                      <h3 className="font-medium text-slate-900 dark:text-slate-100">Export Data</h3>
+                      <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">Download all your business data as a JSON file including competitors, scans, snapshots, changes, and insights.</p>
                     </div>
                     <button
                       onClick={handleExportData}
                       disabled={saving === 'export'}
                       className={clsx(
                         'inline-flex items-center gap-2 px-4 py-2 rounded-lg font-medium transition-colors',
-                        saving === 'export' ? 'bg-slate-300 text-slate-500 cursor-not-allowed' : 'bg-purple-600 text-white hover:bg-purple-700'
+                        saving === 'export' ? 'bg-slate-300 dark:bg-slate-700 text-slate-500 dark:text-slate-400 cursor-not-allowed' : 'bg-purple-600 text-white hover:bg-purple-700'
                       )}
                     >
                       {saving === 'export' ? <Loader2 size={18} className="animate-spin" /> : <Download size={18} />}
@@ -619,12 +619,12 @@ export default function Settings() {
                   </div>
                 </div>
 
-                <div className="p-4 bg-amber-50 rounded-lg border border-amber-200">
+                <div className="p-4 bg-amber-50 dark:bg-amber-900/20 rounded-lg border border-amber-200 dark:border-amber-800">
                   <div className="flex items-center gap-3">
                     <Info className="w-6 h-6 text-amber-500 flex-shrink-0" />
                     <div>
                       <h3 className="font-medium text-amber-900">Account Deletion</h3>
-                      <p className="text-sm text-amber-700">This is a single-user MVP without authentication. To delete business data, use the Business API directly with an explicit business ID. Account-wide deletion requires a proper authentication system.</p>
+                      <p className="text-sm text-amber-700 dark:text-amber-300">This is a single-user MVP without authentication. To delete business data, use the Business API directly with an explicit business ID. Account-wide deletion requires a proper authentication system.</p>
                     </div>
                   </div>
                 </div>

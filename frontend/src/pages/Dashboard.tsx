@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback } from 'react'
+import { Link, useNavigate } from 'react-router-dom'
 import { 
   Bell, 
   Play, 
@@ -14,9 +15,10 @@ import {
   Clock,
   Lightbulb,
   History,
+  Building2,
 } from 'lucide-react'
 import { clsx } from 'clsx'
-import { api, Business, Competitor, ProductSnapshot, Change, Insight, InsightGenerate, ScanRunResponse } from '../lib/api'
+import { api, getApiErrorMessage, Business, Competitor, ProductSnapshot, Change, Insight, InsightGenerate, ScanRunResponse } from '../lib/api'
 import { PriceTrendsChart } from '../components/charts/PriceTrendsChart'
 import { MetricCard } from '../components/MetricCard'
 import { InsightCard } from '../components/InsightCard'
@@ -34,6 +36,7 @@ interface DashboardData {
 }
 
 export default function Dashboard() {
+  const navigate = useNavigate()
   const [data, setData] = useState<DashboardData | null>(null)
   const [isLoading, setIsLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
@@ -43,34 +46,67 @@ export default function Dashboard() {
   const [scanMessage, setScanMessage] = useState<string | null>(null)
 
   const fetchDashboardData = useCallback(async () => {
-    if (!selectedBusinessId) {
-      // Still need businesses for the selector
-      const businesses = await api.businesses.list()
-      if (businesses.length > 0) {
-        setSelectedBusinessId(businesses[0].id)
-      }
+    setIsLoading(true)
+    setError(null)
+
+    let businesses: Business[]
+    try {
+      businesses = await api.businesses.list()
+    } catch (err) {
+      // Without the business list there is nothing to scope the dashboard
+      // to. Keep any previously loaded data on screen; the error banner
+      // (or full-page error when nothing has loaded yet) explains why.
+      setError(getApiErrorMessage(err, 'Failed to load dashboard data'))
+      setIsLoading(false)
+      return
+    }
+
+    const effectiveBusinessId = selectedBusinessId ?? businesses[0]?.id ?? null
+    if (effectiveBusinessId && !selectedBusinessId) {
+      setSelectedBusinessId(effectiveBusinessId)
+    }
+
+    if (!effectiveBusinessId) {
       setData({ businesses, competitors: [], snapshots: [], changes: [], insights: [], scanRuns: [] })
       setIsLoading(false)
       return
     }
 
-    try {
-      setIsLoading(true)
-      setError(null)
-      const [businesses, competitors, snapshots, changes, insights, scanRuns] = await Promise.all([
-        api.businesses.list(),
+    // Load each section independently: one failing request must not erase
+    // valid data (especially scan history) from the other sections.
+    const [competitorsResult, snapshotsResult, changesResult, insightsResult, scanRunsResult] =
+      await Promise.allSettled([
         api.competitors.list(),
         api.snapshots.list(),
         api.changes.list(),
         api.insights.list(),
-        api.scans.listRuns(selectedBusinessId, 10),
+        api.scans.listRuns(effectiveBusinessId, 10),
       ])
-      setData({ businesses, competitors, snapshots, changes, insights, scanRuns })
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to load dashboard data')
-    } finally {
-      setIsLoading(false)
+
+    const valueOr = <T,>(result: PromiseSettledResult<T>, fallback: T): T =>
+      result.status === 'fulfilled' ? result.value : fallback
+
+    setData((prev) => ({
+      businesses,
+      competitors: valueOr(competitorsResult, prev?.competitors ?? []),
+      snapshots: valueOr(snapshotsResult, prev?.snapshots ?? []),
+      changes: valueOr(changesResult, prev?.changes ?? []),
+      insights: valueOr(insightsResult, prev?.insights ?? []),
+      scanRuns: valueOr(scanRunsResult, prev?.scanRuns ?? []),
+    }))
+
+    const failedCount = [
+      competitorsResult,
+      snapshotsResult,
+      changesResult,
+      insightsResult,
+      scanRunsResult,
+    ].filter((r) => r.status === 'rejected').length
+    if (failedCount > 0) {
+      setError(`Some dashboard data could not be refreshed (${failedCount} request${failedCount > 1 ? 's' : ''} failed). Showing the last loaded values.`)
     }
+
+    setIsLoading(false)
   }, [selectedBusinessId])
 
   useEffect(() => {
@@ -78,7 +114,11 @@ export default function Dashboard() {
   }, [fetchDashboardData])
 
   const handleRunScan = async () => {
-    if (!selectedBusinessId || isScanning) return
+    if (isScanning) return
+    if (!selectedBusinessId) {
+      setScanMessage('Add a business first — scans run against your business profile.')
+      return
+    }
 
     try {
       setIsScanning(true)
@@ -87,14 +127,18 @@ export default function Dashboard() {
       setScanMessage(`Scan completed: ${result.changes_detected} changes detected`)
       await fetchDashboardData()
     } catch (err) {
-      setScanMessage(err instanceof Error ? err.message : 'Scan failed')
+      setScanMessage(getApiErrorMessage(err, 'Scan failed. Please try again.'))
     } finally {
       setIsScanning(false)
     }
   }
 
   const handleGenerateInsights = async () => {
-    if (!selectedBusinessId || isGeneratingInsights) return
+    if (isGeneratingInsights) return
+    if (!selectedBusinessId) {
+      setScanMessage('Add a business first — insights are generated from your business scans.')
+      return
+    }
 
     try {
       setIsGeneratingInsights(true)
@@ -104,10 +148,14 @@ export default function Dashboard() {
         generate_strategic: true,
       }
       const result = await api.insights.generate(payload)
-      setScanMessage(`Generated ${result.insights_created} new insights`)
+      setScanMessage(
+        result.insights_created > 0
+          ? `Generated ${result.insights_created} new insights`
+          : 'No new insights generated — run a scan with competitors first so changes can be analyzed.'
+      )
       await fetchDashboardData()
     } catch (err) {
-      setScanMessage(err instanceof Error ? err.message : 'Failed to generate insights')
+      setScanMessage(getApiErrorMessage(err, 'Failed to generate insights. Please try again.'))
     } finally {
       setIsGeneratingInsights(false)
     }
@@ -138,10 +186,11 @@ export default function Dashboard() {
   }
 
   const metrics = getMetrics()
+  const hasBusiness = (data?.businesses.length ?? 0) > 0
 
   if (isLoading && !data) {
     return (
-      <div className="min-h-screen bg-slate-50 flex items-center justify-center">
+      <div className="min-h-screen bg-slate-50 dark:bg-slate-950 flex items-center justify-center">
         <div className="animate-spin rounded-full h-12 w-12 border-4 border-purple-600 border-t-transparent" />
       </div>
     )
@@ -149,11 +198,11 @@ export default function Dashboard() {
 
   if (error && !data) {
     return (
-      <div className="min-h-screen bg-slate-50 flex items-center justify-center">
+      <div className="min-h-screen bg-slate-50 dark:bg-slate-950 flex items-center justify-center">
         <div className="text-center p-8">
           <AlertTriangle className="w-16 h-16 text-red-500 mx-auto mb-4" />
-          <h2 className="text-xl font-semibold text-slate-900 mb-2">Failed to load dashboard</h2>
-          <p className="text-slate-600 mb-4">{error}</p>
+          <h2 className="text-xl font-semibold text-slate-900 dark:text-slate-100 mb-2">Failed to load dashboard</h2>
+          <p className="text-slate-600 dark:text-slate-400 mb-4">{error}</p>
           <button onClick={fetchDashboardData} className="px-4 py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700">
             <RefreshCw className="w-4 h-4 inline mr-2" /> Retry
           </button>
@@ -163,55 +212,67 @@ export default function Dashboard() {
   }
 
   return (
-    <div className="min-h-screen bg-slate-50">
+    <div className="min-h-screen bg-slate-50 dark:bg-slate-950">
       <div className="max-w-7xl mx-auto py-6 px-4 sm:px-6 lg:px-8">
         <div className="mb-8">
           <div className="flex items-center justify-between flex-wrap gap-4">
             <div>
-              <h1 className="text-3xl font-bold text-slate-900">Market Watch</h1>
-              <p className="mt-1 text-sm text-slate-600">
+              <h1 className="text-3xl font-bold text-slate-900 dark:text-slate-100">Market Watch</h1>
+              <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
                 AI-powered competitor intelligence for small businesses. Monitor prices, track availability, and get actionable insights.
               </p>
             </div>
             <div className="flex items-center gap-3">
-              <button className="relative p-2 text-slate-500 hover:text-slate-700 hover:bg-slate-100 rounded-lg transition-colors">
+              <button className="relative p-2 text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700 rounded-lg transition-colors">
                 <Bell className="w-5 h-5" />
                 <span className="absolute top-1 right-1 w-2 h-2 bg-red-500 rounded-full" />
               </button>
-              <button
-                onClick={handleRunScan}
-                disabled={isScanning || !selectedBusinessId}
-                className={clsx(
-                  'flex items-center gap-2 px-4 py-2 text-sm font-medium rounded-lg transition-colors',
-                  isScanning || !selectedBusinessId
-                    ? 'bg-slate-300 text-slate-500 cursor-not-allowed'
-                    : 'bg-purple-600 text-white hover:bg-purple-700'
-                )}
-              >
-                {isScanning ? (
-                  <Loader2 className="w-4 h-4 animate-spin" />
-                ) : (
-                  <Play className="w-4 h-4" />
-                )}
-                {isScanning ? 'Scanning...' : 'Run New Scan'}
-              </button>
-              <button
-                onClick={handleGenerateInsights}
-                disabled={isGeneratingInsights || !selectedBusinessId}
-                className={clsx(
-                  'flex items-center gap-2 px-4 py-2 text-sm font-medium rounded-lg transition-colors',
-                  isGeneratingInsights || !selectedBusinessId
-                    ? 'bg-slate-300 text-slate-500 cursor-not-allowed'
-                    : 'bg-amber-600 text-white hover:bg-amber-700'
-                )}
-              >
-                {isGeneratingInsights ? (
-                  <Loader2 className="w-4 h-4 animate-spin" />
-                ) : (
-                  <Lightbulb className="w-4 h-4" />
-                )}
-                {isGeneratingInsights ? 'Generating...' : 'Generate Insights'}
-              </button>
+              {hasBusiness ? (
+                <>
+                  <button
+                    onClick={handleRunScan}
+                    disabled={isScanning}
+                    className={clsx(
+                      'flex items-center gap-2 px-4 py-2 text-sm font-medium rounded-lg transition-colors',
+                      isScanning
+                        ? 'bg-slate-300 dark:bg-slate-700 text-slate-500 dark:text-slate-400 cursor-not-allowed dark:bg-slate-700 dark:text-slate-400'
+                        : 'bg-purple-600 text-white hover:bg-purple-700'
+                    )}
+                  >
+                    {isScanning ? (
+                      <Loader2 className="w-4 h-4 animate-spin" />
+                    ) : (
+                      <Play className="w-4 h-4" />
+                    )}
+                    {isScanning ? 'Scanning...' : 'Run New Scan'}
+                  </button>
+                  <button
+                    onClick={handleGenerateInsights}
+                    disabled={isGeneratingInsights}
+                    className={clsx(
+                      'flex items-center gap-2 px-4 py-2 text-sm font-medium rounded-lg transition-colors',
+                      isGeneratingInsights
+                        ? 'bg-slate-300 dark:bg-slate-700 text-slate-500 dark:text-slate-400 cursor-not-allowed dark:bg-slate-700 dark:text-slate-400'
+                        : 'bg-amber-600 text-white hover:bg-amber-700'
+                    )}
+                  >
+                    {isGeneratingInsights ? (
+                      <Loader2 className="w-4 h-4 animate-spin" />
+                    ) : (
+                      <Lightbulb className="w-4 h-4" />
+                    )}
+                    {isGeneratingInsights ? 'Generating...' : 'Generate Insights'}
+                  </button>
+                </>
+              ) : (
+                <Link
+                  to="/businesses"
+                  className="flex items-center gap-2 px-4 py-2 text-sm font-medium rounded-lg bg-purple-600 text-white hover:bg-purple-700 transition-colors"
+                >
+                  <Building2 className="w-4 h-4" />
+                  Add Your Business
+                </Link>
+              )}
             </div>
           </div>
           
@@ -219,8 +280,8 @@ export default function Dashboard() {
             <div className={clsx(
               'mt-4 p-3 rounded-lg text-sm flex items-center gap-2',
               scanMessage.includes('failed') || scanMessage.includes('Failed')
-                ? 'bg-red-50 text-red-700 border border-red-200'
-                : 'bg-green-50 text-green-700 border border-green-200'
+                ? 'bg-red-50 dark:bg-red-950/40 text-red-700 dark:text-red-300 border border-red-200 dark:border-red-800'
+                : 'bg-green-50 dark:bg-green-950/40 text-green-700 dark:text-green-300 border border-green-200 dark:border-green-800'
             )}>
               {scanMessage.includes('failed') || scanMessage.includes('Failed') ? (
                 <XCircle className="w-4 h-4 flex-shrink-0" />
@@ -230,6 +291,27 @@ export default function Dashboard() {
               <span>{scanMessage}</span>
             </div>
           )}
+
+          {!hasBusiness && (
+            <div className="mt-4 p-4 rounded-lg text-sm flex items-start gap-3 bg-amber-50 dark:bg-amber-900/20 text-amber-800 dark:text-amber-200 border border-amber-200 dark:border-amber-800 dark:bg-amber-900/20 dark:text-amber-200 dark:border-amber-800">
+              <Info className="w-5 h-5 flex-shrink-0 mt-0.5" />
+              <p>
+                You haven&apos;t added a business yet, so scans and insights are not available.
+                {' '}
+                <Link to="/businesses" className="font-semibold underline hover:text-amber-900 dark:hover:text-amber-100">
+                  Add your business
+                </Link>
+                {' '}to start monitoring competitors.
+              </p>
+            </div>
+          )}
+
+          {error && data && (
+            <div className="mt-4 p-3 rounded-lg text-sm flex items-center gap-2 bg-amber-50 dark:bg-amber-900/20 text-amber-800 dark:text-amber-200 border border-amber-200 dark:border-amber-800 dark:bg-amber-900/20 dark:text-amber-200 dark:border-amber-800">
+              <AlertTriangle className="w-4 h-4 flex-shrink-0" />
+              <span>{error}</span>
+            </div>
+          )}
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
@@ -237,7 +319,7 @@ export default function Dashboard() {
             title="Competitors Monitored"
             value={metrics.competitorsMonitored}
             icon={<Users className="w-5 h-5" />}
-            iconBg="bg-blue-100 text-blue-600"
+            iconBg="bg-blue-100 dark:bg-blue-900/30 text-blue-600 dark:text-blue-400"
             trend="+2 this month"
             trendUp
           />
@@ -245,7 +327,7 @@ export default function Dashboard() {
             title="Products Tracked"
             value={metrics.productsTracked}
             icon={<DollarSign className="w-5 h-5" />}
-            iconBg="bg-green-100 text-green-600"
+            iconBg="bg-green-100 dark:bg-green-900/30 text-green-600 dark:text-green-400"
             trend="+12 this week"
             trendUp
           />
@@ -253,7 +335,7 @@ export default function Dashboard() {
             title="Last Scan"
             value={metrics.lastScan}
             icon={<Clock className="w-5 h-5" />}
-            iconBg="bg-amber-100 text-amber-600"
+            iconBg="bg-amber-100 dark:bg-amber-900/40 text-amber-600 dark:text-amber-400"
             trend={metrics.lastScan !== 'Never' ? 'Completed' : 'No scans yet'}
             trendUp={metrics.lastScan !== 'Never'}
           />
@@ -261,7 +343,7 @@ export default function Dashboard() {
             title="Price Changes"
             value={metrics.priceChanges}
             icon={<TrendingUp className="w-5 h-5" />}
-            iconBg="bg-purple-100 text-purple-600"
+            iconBg="bg-purple-100 dark:bg-purple-900/30 text-purple-600 dark:text-purple-400"
             trend={metrics.priceChanges > 0 ? 'Detected' : 'No changes'}
             trendUp={metrics.priceChanges > 0}
           />
@@ -281,8 +363,8 @@ export default function Dashboard() {
 
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
           <div>
-            <h2 className="text-lg font-semibold text-slate-900 mb-4 flex items-center gap-2">
-              <Info className="w-5 h-5 text-purple-600" />
+            <h2 className="text-lg font-semibold text-slate-900 dark:text-slate-100 mb-4 flex items-center gap-2">
+              <Info className="w-5 h-5 text-purple-600 dark:text-purple-400" />
               Latest Insights
             </h2>
             {data?.insights && data.insights.length > 0 ? (
@@ -296,17 +378,20 @@ export default function Dashboard() {
                 icon={<Lightbulb className="w-12 h-12 text-slate-300" />}
                 title="No insights yet"
                 description="Run a scan to detect changes, then generate AI-powered insights."
-                action={{
+                action={hasBusiness ? {
                   label: 'Run Scan',
                   onClick: handleRunScan,
                   disabled: isScanning || !selectedBusinessId
+                } : {
+                  label: 'Add Business',
+                  onClick: () => navigate('/businesses'),
                 }}
               />
             )}
           </div>
           <div>
-            <h2 className="text-lg font-semibold text-slate-900 mb-4 flex items-center gap-2">
-              <span className="w-5 h-5 text-purple-600">🏢</span>
+            <h2 className="text-lg font-semibold text-slate-900 dark:text-slate-100 mb-4 flex items-center gap-2">
+              <span className="w-5 h-5 text-purple-600 dark:text-purple-400">🏢</span>
               Competitor Overview
             </h2>
             {data?.competitors && data.competitors.length > 0 ? (
@@ -334,15 +419,15 @@ export default function Dashboard() {
         </div>
 
         <div className="mb-8">
-          <h2 className="text-lg font-semibold text-slate-900 mb-4 flex items-center gap-2">
-            <History className="w-5 h-5 text-purple-600" />
+          <h2 className="text-lg font-semibold text-slate-900 dark:text-slate-100 mb-4 flex items-center gap-2">
+            <History className="w-5 h-5 text-purple-600 dark:text-purple-400" />
             Scan History
           </h2>
           {data?.scanRuns && data.scanRuns.length > 0 ? (
             <div className="overflow-x-auto">
               <table className="w-full text-sm">
                 <thead>
-                  <tr className="text-left text-slate-500 border-b border-slate-200">
+                  <tr className="text-left text-slate-500 dark:text-slate-400 border-b border-slate-200 dark:border-slate-700">
                     <th className="pb-2 font-medium">Status</th>
                     <th className="pb-2 font-medium">Started</th>
                     <th className="pb-2 font-medium">Completed</th>
@@ -352,33 +437,33 @@ export default function Dashboard() {
                     <th className="pb-2 font-medium">Changes</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100">
+                <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
                   {data.scanRuns.map((run) => (
-                    <tr key={run.id} className="hover:bg-slate-50">
+                    <tr key={run.id} className="hover:bg-slate-50 dark:hover:bg-slate-800">
                       <td className="py-2">
                         <span className={clsx(
                           'inline-flex items-center px-2 py-1 rounded-full text-xs font-medium',
-                          run.status === 'completed' && 'bg-green-100 text-green-800',
-                          run.status === 'running' && 'bg-blue-100 text-blue-800 animate-pulse',
-                          run.status === 'pending' && 'bg-slate-100 text-slate-800',
-                          run.status === 'failed' && 'bg-red-100 text-red-800',
-                          run.status === 'partial' && 'bg-amber-100 text-amber-800'
+                          run.status === 'completed' && 'bg-green-100 dark:bg-green-900/30 text-green-800 dark:text-green-200',
+                          run.status === 'running' && 'bg-blue-100 dark:bg-blue-900/30 text-blue-800 animate-pulse',
+                          run.status === 'pending' && 'bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-200',
+                          run.status === 'failed' && 'bg-red-100 text-red-800 dark:text-red-200',
+                          run.status === 'partial' && 'bg-amber-100 dark:bg-amber-900/40 text-amber-800 dark:text-amber-200'
                         )}>
                           {run.status}
                         </span>
                       </td>
-                      <td className="py-2 text-slate-700">
+                      <td className="py-2 text-slate-700 dark:text-slate-300">
                         {new Date(run.started_at).toLocaleString()}
                       </td>
-                      <td className="py-2 text-slate-700">
+                      <td className="py-2 text-slate-700 dark:text-slate-300">
                         {run.completed_at ? new Date(run.completed_at).toLocaleString() : '-'}
                       </td>
-                      <td className="py-2 text-slate-700">{run.competitors_scanned}</td>
-                      <td className="py-2 text-slate-700">{run.pages_scraped}</td>
-                      <td className="py-2 text-slate-700">{run.products_extracted}</td>
-                      <td className="py-2 text-slate-700">
+                      <td className="py-2 text-slate-700 dark:text-slate-300">{run.competitors_scanned}</td>
+                      <td className="py-2 text-slate-700 dark:text-slate-300">{run.pages_scraped}</td>
+                      <td className="py-2 text-slate-700 dark:text-slate-300">{run.products_extracted}</td>
+                      <td className="py-2 text-slate-700 dark:text-slate-300">
                         {run.changes_detected > 0 ? (
-                          <span className="font-medium text-purple-600">{run.changes_detected}</span>
+                          <span className="font-medium text-purple-600 dark:text-purple-400">{run.changes_detected}</span>
                         ) : (
                           '0'
                         )}
@@ -393,10 +478,13 @@ export default function Dashboard() {
               icon={<History className="w-12 h-12 text-slate-300" />}
               title="No scans yet"
               description="Run a scan to start monitoring competitors and see history here."
-              action={{
+              action={hasBusiness ? {
                 label: 'Run Scan',
                 onClick: handleRunScan,
                 disabled: isScanning || !selectedBusinessId
+              } : {
+                label: 'Add Business',
+                onClick: () => navigate('/businesses'),
               }}
             />
           )}

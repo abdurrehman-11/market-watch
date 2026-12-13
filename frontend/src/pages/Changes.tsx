@@ -49,14 +49,14 @@ export default function Changes() {
     if (field === 'price') {
       const old = parseFloat(oldValue || '0')
       const new_ = parseFloat(newValue || '0')
-      if (new_ > old) return <TrendingUp className="w-5 h-5 text-red-600" />
-      if (new_ < old) return <TrendingDown className="w-5 h-5 text-green-600" />
+      if (new_ > old) return <TrendingUp className="w-5 h-5 text-red-600 dark:text-red-400" />
+      if (new_ < old) return <TrendingDown className="w-5 h-5 text-green-600 dark:text-green-400" />
       return <MinusCircle className="w-5 h-5 text-slate-400" />
     }
     if (field === 'availability') {
-      if (newValue === 'in_stock') return <CheckCircle className="w-5 h-5 text-green-600" />
-      if (newValue === 'out_of_stock') return <XCircle className="w-5 h-5 text-red-600" />
-      return <AlertCircle className="w-5 h-5 text-amber-600" />
+      if (newValue === 'in_stock') return <CheckCircle className="w-5 h-5 text-green-600 dark:text-green-400" />
+      if (newValue === 'out_of_stock') return <XCircle className="w-5 h-5 text-red-600 dark:text-red-400" />
+      return <AlertCircle className="w-5 h-5 text-amber-600 dark:text-amber-400" />
     }
     return <AlertCircle className="w-5 h-5 text-slate-400" />
   }
@@ -79,7 +79,7 @@ export default function Changes() {
     return (
       <div className="max-w-7xl mx-auto py-6 px-4 sm:px-6 lg:px-8">
         <div className="flex items-center justify-center h-64">
-          <Loader2 className="w-12 h-12 text-purple-600 animate-spin" />
+          <Loader2 className="w-12 h-12 text-purple-600 dark:text-purple-400 animate-spin" />
         </div>
       </div>
     )
@@ -90,8 +90,8 @@ export default function Changes() {
       <div className="max-w-7xl mx-auto py-6 px-4 sm:px-6 lg:px-8">
         <div className="text-center p-8">
           <AlertTriangle className="w-16 h-16 text-red-500 mx-auto mb-4" />
-          <h2 className="text-xl font-semibold text-slate-900 mb-2">Failed to load changes</h2>
-          <p className="text-slate-600 mb-4">{error}</p>
+          <h2 className="text-xl font-semibold text-slate-900 dark:text-slate-100 mb-2">Failed to load changes</h2>
+          <p className="text-slate-600 dark:text-slate-400 mb-4">{error}</p>
           <button onClick={fetchData} className="px-4 py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700">
             <RefreshCw className="w-4 h-4 inline mr-2" /> Retry
           </button>
@@ -104,14 +104,14 @@ export default function Changes() {
     <div className="max-w-7xl mx-auto py-6 px-4 sm:px-6 lg:px-8">
       <div className="flex items-center justify-between mb-8">
         <div>
-          <h1 className="text-3xl font-bold text-slate-900">Changes</h1>
-          <p className="mt-1 text-sm text-slate-600">
+          <h1 className="text-3xl font-bold text-slate-900 dark:text-slate-100">Changes</h1>
+          <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
             Track detected price and availability changes across competitors.
           </p>
         </div>
         <button
           onClick={fetchData}
-          className="flex items-center gap-2 px-4 py-2 bg-slate-100 text-slate-700 text-sm font-medium rounded-lg hover:bg-slate-200 transition-colors"
+          className="flex items-center gap-2 px-4 py-2 bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 text-sm font-medium rounded-lg hover:bg-slate-200 dark:hover:bg-slate-600 transition-colors"
         >
           <Activity className="w-4 h-4" />
           Refresh
@@ -127,7 +127,7 @@ export default function Changes() {
               'px-4 py-2 text-sm font-medium rounded-lg transition-colors',
               filter === f
                 ? 'bg-purple-600 text-white'
-                : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+                : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-600'
             )}
           >
             {f.charAt(0).toUpperCase() + f.slice(1)}
@@ -148,68 +148,68 @@ export default function Changes() {
           } : undefined}
         />
       ) : (
-        <div className="bg-white rounded-xl border border-slate-200 overflow-hidden">
+        <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-700 overflow-hidden">
           <div className="overflow-x-auto">
             <table className="w-full">
-              <thead className="bg-slate-50 border-b border-slate-200">
+              <thead className="bg-slate-50 dark:bg-slate-800 border-b border-slate-200 dark:border-slate-700">
                 <tr>
-                  <th className="text-left py-3 px-4 font-medium text-slate-500">Change</th>
-                  <th className="text-left py-3 px-4 font-medium text-slate-500">Details</th>
-                  <th className="text-center py-3 px-4 font-medium text-slate-500">Type</th>
-                  <th className="text-left py-3 px-4 font-medium text-slate-500">Detected</th>
-                  <th className="text-left py-3 px-4 font-medium text-slate-500">Status</th>
+                  <th className="text-left py-3 px-4 font-medium text-slate-500 dark:text-slate-400">Change</th>
+                  <th className="text-left py-3 px-4 font-medium text-slate-500 dark:text-slate-400">Details</th>
+                  <th className="text-center py-3 px-4 font-medium text-slate-500 dark:text-slate-400">Type</th>
+                  <th className="text-left py-3 px-4 font-medium text-slate-500 dark:text-slate-400">Detected</th>
+                  <th className="text-left py-3 px-4 font-medium text-slate-500 dark:text-slate-400">Status</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100">
+              <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
                 {filteredChanges.map((change) => (
-                  <tr key={change.id} className="hover:bg-slate-50">
+                  <tr key={change.id} className="hover:bg-slate-50 dark:hover:bg-slate-800">
                     <td className="py-4 px-4">
                       <div className="flex items-center gap-3">
-                        <div className="w-10 h-10 rounded-lg bg-slate-100 flex items-center justify-center flex-shrink-0">
+                        <div className="w-10 h-10 rounded-lg bg-slate-100 dark:bg-slate-800 flex items-center justify-center flex-shrink-0">
                           {getChangeIcon(change.field, change.old_value, change.new_value)}
                         </div>
                         <div>
-                          <p className="font-medium text-slate-900">{getChangeDescription(change)}</p>
-                          <p className="text-xs text-slate-500">Field: {change.field}</p>
+                          <p className="font-medium text-slate-900 dark:text-slate-100">{getChangeDescription(change)}</p>
+                          <p className="text-xs text-slate-500 dark:text-slate-400">Field: {change.field}</p>
                         </div>
                       </div>
                     </td>
                     <td className="py-4 px-4">
                       <div className="space-y-1 text-sm">
                         {change.old_value !== null && (
-                          <div className="flex items-center gap-2 text-slate-500 line-through">
+                          <div className="flex items-center gap-2 text-slate-500 dark:text-slate-400 line-through">
                             <span className="w-4 h-4">−</span>
                             <span>Old: {change.field === 'price' ? `$${change.old_value}` : change.old_value}</span>
                           </div>
                         )}
                         {change.new_value !== null && (
-                          <div className="flex items-center gap-2 font-medium text-slate-900">
-                            <span className="w-4 h-4 text-green-600">+</span>
+                          <div className="flex items-center gap-2 font-medium text-slate-900 dark:text-slate-100">
+                            <span className="w-4 h-4 text-green-600 dark:text-green-400">+</span>
                             <span>New: {change.field === 'price' ? `$${change.new_value}` : change.new_value}</span>
                           </div>
                         )}
                         {change.diff && (
-                          <p className="text-xs text-slate-500 font-mono bg-slate-50 px-2 py-1 rounded">{change.diff}</p>
+                          <p className="text-xs text-slate-500 dark:text-slate-400 font-mono bg-slate-50 dark:bg-slate-950 px-2 py-1 rounded">{change.diff}</p>
                         )}
                       </div>
                     </td>
                     <td className="py-4 px-4 text-center">
                       <span className={clsx(
                         'px-2 py-1 text-xs font-medium rounded-full',
-                        change.field === 'price' ? 'bg-blue-100 text-blue-700' : 'bg-amber-100 text-amber-700'
+                        change.field === 'price' ? 'bg-blue-100 dark:bg-blue-900/30 text-blue-700 dark:text-blue-300' : 'bg-amber-100 dark:bg-amber-900/40 text-amber-700 dark:text-amber-300'
                       )}>
                         {change.field.charAt(0).toUpperCase() + change.field.slice(1)}
                       </span>
                     </td>
-                    <td className="py-4 px-4 text-slate-600">
+                    <td className="py-4 px-4 text-slate-600 dark:text-slate-400">
                       {new Date(change.detected_at).toLocaleString()}
                     </td>
                     <td className="py-4 px-4">
                       <span className={clsx(
                         'px-2 py-1 text-xs font-medium rounded-full',
                         change.ai_explained 
-                          ? 'bg-green-100 text-green-700' 
-                          : 'bg-slate-100 text-slate-600'
+                          ? 'bg-green-100 dark:bg-green-900/30 text-green-700 dark:text-green-300' 
+                          : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400'
                       )}>
                         {change.ai_explained ? 'AI Explained' : 'Pending Review'}
                       </span>
@@ -223,7 +223,7 @@ export default function Changes() {
       )}
 
       {filteredChanges.length > 0 && (
-        <div className="mt-4 text-sm text-slate-500 text-center">
+        <div className="mt-4 text-sm text-slate-500 dark:text-slate-400 text-center">
           Showing {filteredChanges.length} of {changes.length} changes
         </div>
       )}

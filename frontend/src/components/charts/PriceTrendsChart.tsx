@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react'
 import {
   LineChart,
   Line,
@@ -25,6 +26,25 @@ interface PriceTrendsChartProps {
 }
 
 export function PriceTrendsChart({ snapshots, competitors }: PriceTrendsChartProps) {
+  // Track the html `.dark` class (Settings toggle) so chart chrome matches
+  // the theme. Observed via MutationObserver because recharts colors are
+  // SVG presentation attributes, not CSS classes.
+  const [isDark, setIsDark] = useState(() => document.documentElement.classList.contains('dark'))
+  useEffect(() => {
+    const observer = new MutationObserver(() => {
+      setIsDark(document.documentElement.classList.contains('dark'))
+    })
+    observer.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] })
+    return () => observer.disconnect()
+  }, [])
+
+  const gridStroke = isDark ? '#334155' : '#e2e8f0'
+  const axisStroke = '#94a3b8'
+  const tooltipBg = isDark ? '#0f172a' : 'white'
+  const tooltipBorder = isDark ? '#334155' : '#e2e8f0'
+  const tooltipLabel = isDark ? '#e2e8f0' : '#1e293b'
+  const legendColor = isDark ? '#cbd5e1' : '#475569'
+
   const competitorMap = new Map(competitors.map(c => [c.id, c.name]))
 
   const productGroups = new Map<string, Array<{
@@ -59,15 +79,15 @@ export function PriceTrendsChart({ snapshots, competitors }: PriceTrendsChartPro
 
   if (sortedDates.length === 0) {
     return (
-      <div className="bg-white rounded-xl border border-slate-200 p-8 h-[350px]">
+      <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-700 p-8 h-[350px]">
         <div className="flex flex-col items-center justify-center h-full text-center">
-          <div className="w-16 h-16 rounded-full bg-slate-100 flex items-center justify-center mb-4">
+          <div className="w-16 h-16 rounded-full bg-slate-100 dark:bg-slate-800 flex items-center justify-center mb-4">
             <svg className="w-8 h-8 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
             </svg>
           </div>
-          <h3 className="text-lg font-semibold text-slate-900 mb-2">No Price Trend Data</h3>
-          <p className="text-slate-600 text-sm max-w-xs">
+          <h3 className="text-lg font-semibold text-slate-900 dark:text-slate-100 mb-2">No Price Trend Data</h3>
+          <p className="text-slate-600 dark:text-slate-400 text-sm max-w-xs">
             Run scans to collect competitor pricing data. Price trends will appear here once historical data is available.
           </p>
         </div>
@@ -87,29 +107,29 @@ export function PriceTrendsChart({ snapshots, competitors }: PriceTrendsChartPro
   const colors = ['#3b82f6', '#f97316', '#22c55e', '#a855f7', '#ec4899', '#06b6d4']
 
   return (
-    <div className="bg-white rounded-xl border border-slate-200 p-6 h-[350px]">
+    <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-700 p-6 h-[350px]">
       <div className="mb-4">
-        <h2 className="text-lg font-semibold text-slate-900 flex items-center gap-2">
-          <svg className="w-5 h-5 text-purple-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <h2 className="text-lg font-semibold text-slate-900 dark:text-slate-100 flex items-center gap-2">
+          <svg className="w-5 h-5 text-purple-600 dark:text-purple-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
           </svg>
           Price Trends
         </h2>
-        <p className="text-sm text-slate-500 mt-1">Historical price comparison across competitors</p>
+        <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">Historical price comparison across competitors</p>
       </div>
       <div className="h-[280px]">
         <ResponsiveContainer width="100%" height="100%">
           <LineChart data={chartData} margin={{ top: 5, right: 30, left: 20, bottom: 5 }}>
-            <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
+            <CartesianGrid strokeDasharray="3 3" stroke={gridStroke} />
             <XAxis 
               dataKey="date" 
-              stroke="#94a3b8"
+              stroke={axisStroke}
               fontSize={12}
               tickLine={false}
-              axisLine={{ stroke: '#e2e8f0' }}
+              axisLine={{ stroke: gridStroke }}
             />
             <YAxis 
-              stroke="#94a3b8"
+              stroke={axisStroke}
               fontSize={12}
               tickLine={false}
               axisLine={false}
@@ -117,12 +137,12 @@ export function PriceTrendsChart({ snapshots, competitors }: PriceTrendsChartPro
             />
             <Tooltip 
               contentStyle={{
-                backgroundColor: 'white',
-                border: '1px solid #e2e8f0',
+                backgroundColor: tooltipBg,
+                border: `1px solid ${tooltipBorder}`,
                 borderRadius: '8px',
                 boxShadow: '0 4px 6px -1px rgba(0, 0, 0, 0.1)',
               }}
-              labelStyle={{ color: '#1e293b', fontWeight: 600 }}
+              labelStyle={{ color: tooltipLabel, fontWeight: 600 }}
               formatter={(value: unknown) => {
                 if (value === undefined || value === null) return ['N/A', 'Price']
                 const num = typeof value === 'number' ? value : parseFloat(String(value))
@@ -131,7 +151,7 @@ export function PriceTrendsChart({ snapshots, competitors }: PriceTrendsChartPro
             />
             <Legend 
               wrapperStyle={{ paddingTop: '10px' }}
-              formatter={(value) => <span style={{ fontSize: '12px', color: '#475569' }}>{value}</span>}
+              formatter={(value) => <span style={{ fontSize: '12px', color: legendColor }}>{value}</span>}
             />
             {Array.from(productGroups.keys()).map((productName, index) => (
               <Line

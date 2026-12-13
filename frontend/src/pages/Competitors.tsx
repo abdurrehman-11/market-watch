@@ -171,9 +171,9 @@ export default function Competitors() {
   const getAvailabilityIcon = (availability: string) => {
     switch (availability) {
       case 'in_stock':
-        return <CheckCircle className="w-4 h-4 text-green-600" />
+        return <CheckCircle className="w-4 h-4 text-green-600 dark:text-green-400" />
       case 'out_of_stock':
-        return <XCircle className="w-4 h-4 text-red-600" />
+        return <XCircle className="w-4 h-4 text-red-600 dark:text-red-400" />
       default:
         return <MinusCircle className="w-4 h-4 text-slate-400" />
     }
@@ -194,7 +194,7 @@ export default function Competitors() {
     return (
       <div className="max-w-7xl mx-auto py-6 px-4 sm:px-6 lg:px-8">
         <div className="flex items-center justify-center h-64">
-          <Loader2 className="w-12 h-12 text-purple-600 animate-spin" />
+          <Loader2 className="w-12 h-12 text-purple-600 dark:text-purple-400 animate-spin" />
         </div>
       </div>
     )
@@ -205,8 +205,8 @@ export default function Competitors() {
       <div className="max-w-7xl mx-auto py-6 px-4 sm:px-6 lg:px-8">
         <div className="text-center p-8">
           <AlertTriangle className="w-16 h-16 text-red-500 mx-auto mb-4" />
-          <h2 className="text-xl font-semibold text-slate-900 mb-2">Failed to load competitors</h2>
-          <p className="text-slate-600 mb-4">{error}</p>
+          <h2 className="text-xl font-semibold text-slate-900 dark:text-slate-100 mb-2">Failed to load competitors</h2>
+          <p className="text-slate-600 dark:text-slate-400 mb-4">{error}</p>
           <button onClick={fetchData} className="px-4 py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700">
             <RefreshCw className="w-4 h-4 inline mr-2" /> Retry
           </button>
@@ -219,8 +219,8 @@ export default function Competitors() {
     <div className="max-w-7xl mx-auto py-6 px-4 sm:px-6 lg:px-8">
       <div className="flex items-center justify-between mb-8">
         <div>
-          <h1 className="text-3xl font-bold text-slate-900">Competitors</h1>
-          <p className="mt-1 text-sm text-slate-600">
+          <h1 className="text-3xl font-bold text-slate-900 dark:text-slate-100">Competitors</h1>
+          <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
             Monitor competitor pricing, availability, and product changes.
           </p>
         </div>
@@ -251,33 +251,33 @@ export default function Competitors() {
             const uniqueProducts = new Set(competitorSnapshots.map(s => s.product_name).filter(Boolean)).size
 
             return (
-              <div key={competitor.id} className="bg-white rounded-xl border border-slate-200 p-6 shadow-sm">
+              <div key={competitor.id} className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-700 p-6 shadow-sm">
                 <div className="flex items-start justify-between mb-4">
                   <div className="flex items-center gap-3 flex-1 min-w-0">
-                    <div className="w-12 h-12 rounded-lg bg-blue-100 flex items-center justify-center flex-shrink-0">
-                      <Users className="w-6 h-6 text-blue-600" />
+                    <div className="w-12 h-12 rounded-lg bg-blue-100 dark:bg-blue-900/30 flex items-center justify-center flex-shrink-0">
+                      <Users className="w-6 h-6 text-blue-600 dark:text-blue-400" />
                     </div>
                     <div className="min-w-0">
-                      <h3 className="font-semibold text-slate-900 truncate">{competitor.name}</h3>
-                      <p className="text-sm text-slate-500 truncate">{competitor.website}</p>
+                      <h3 className="font-semibold text-slate-900 dark:text-slate-100 truncate">{competitor.name}</h3>
+                      <p className="text-sm text-slate-500 dark:text-slate-400 truncate">{competitor.website}</p>
                     </div>
                   </div>
                   <div className="flex items-center gap-4 ml-4">
                     <div className="text-right">
-                      <p className="text-sm font-medium text-slate-900">{uniqueProducts}</p>
-                      <p className="text-xs text-slate-500">Products Tracked</p>
+                      <p className="text-sm font-medium text-slate-900 dark:text-slate-100">{uniqueProducts}</p>
+                      <p className="text-xs text-slate-500 dark:text-slate-400">Products Tracked</p>
                     </div>
                     <div className="text-right">
-                      <p className="text-sm font-medium text-slate-900">
+                      <p className="text-sm font-medium text-slate-900 dark:text-slate-100">
                         {competitor.last_scanned_at 
                           ? new Date(competitor.last_scanned_at).toLocaleDateString()
                           : 'Never'}
                       </p>
-                      <p className="text-xs text-slate-500">Last Scanned</p>
+                      <p className="text-xs text-slate-500 dark:text-slate-400">Last Scanned</p>
                     </div>
                     <span className={clsx(
                       'px-3 py-1 text-xs font-medium rounded-full',
-                      competitor.last_scanned_at ? 'bg-green-100 text-green-700' : 'bg-slate-100 text-slate-600'
+                      competitor.last_scanned_at ? 'bg-green-100 dark:bg-green-900/30 text-green-700 dark:text-green-300' : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400'
                     )}>
                       {competitor.last_scanned_at ? 'Active' : 'Not Scanned'}
                     </span>
@@ -288,33 +288,33 @@ export default function Competitors() {
                   <div className="overflow-x-auto">
                     <table className="w-full text-sm">
                       <thead>
-                        <tr className="border-b border-slate-200">
-                          <th className="text-left py-2 px-3 font-medium text-slate-500">Product</th>
-                          <th className="text-right py-2 px-3 font-medium text-slate-500">Price</th>
-                          <th className="text-center py-2 px-3 font-medium text-slate-500">Availability</th>
-                          <th className="text-right py-2 px-3 font-medium text-slate-500">Collected</th>
+                        <tr className="border-b border-slate-200 dark:border-slate-700">
+                          <th className="text-left py-2 px-3 font-medium text-slate-500 dark:text-slate-400">Product</th>
+                          <th className="text-right py-2 px-3 font-medium text-slate-500 dark:text-slate-400">Price</th>
+                          <th className="text-center py-2 px-3 font-medium text-slate-500 dark:text-slate-400">Availability</th>
+                          <th className="text-right py-2 px-3 font-medium text-slate-500 dark:text-slate-400">Collected</th>
                         </tr>
                       </thead>
-                      <tbody className="divide-y divide-slate-100">
+                      <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
                         {latestSnapshots.map((snapshot) => (
-                          <tr key={snapshot.id} className="hover:bg-slate-50">
+                          <tr key={snapshot.id} className="hover:bg-slate-50 dark:hover:bg-slate-800">
                             <td className="py-3 px-3">
-                              <p className="font-medium text-slate-900 truncate max-w-xs">
+                              <p className="font-medium text-slate-900 dark:text-slate-100 truncate max-w-xs">
                                 {snapshot.product_name || 'Unknown Product'}
                               </p>
                               {snapshot.is_demo_data && (
-                                <span className="text-xs bg-purple-100 text-purple-700 px-2 py-0.5 rounded">
+                                <span className="text-xs bg-purple-100 dark:bg-purple-900/30 text-purple-700 dark:text-purple-300 px-2 py-0.5 rounded">
                                   Demo Data
                                 </span>
                               )}
                             </td>
-                            <td className="py-3 px-3 text-right font-semibold text-slate-900">
+                            <td className="py-3 px-3 text-right font-semibold text-slate-900 dark:text-slate-100">
                               {formatPrice(snapshot.price, snapshot.currency)}
                             </td>
                             <td className="py-3 px-3 text-center">
                               {getAvailabilityIcon(snapshot.availability)}
                             </td>
-                            <td className="py-3 px-3 text-right text-slate-500">
+                            <td className="py-3 px-3 text-right text-slate-500 dark:text-slate-400">
                               {new Date(snapshot.collected_at).toLocaleString()}
                             </td>
                           </tr>
@@ -323,7 +323,7 @@ export default function Competitors() {
                     </table>
                   </div>
                 ) : (
-                  <div className="text-center py-4 text-slate-500 text-sm">
+                  <div className="text-center py-4 text-slate-500 dark:text-slate-400 text-sm">
                     No product data available for this competitor. Run a scan to collect data.
                   </div>
                 )}
@@ -335,10 +335,10 @@ export default function Competitors() {
 
       {showDiscoverModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50" onClick={() => { setShowDiscoverModal(false); setDiscoverResults([]); setSelectedResult(null); }}>
-          <div className="bg-white rounded-xl p-6 w-full max-w-3xl max-h-[90vh] overflow-y-auto" onClick={e => e.stopPropagation()}>
+          <div className="bg-white dark:bg-slate-900 rounded-xl p-6 w-full max-w-3xl max-h-[90vh] overflow-y-auto" onClick={e => e.stopPropagation()}>
             <div className="flex items-center justify-between mb-4">
-              <h2 className="text-xl font-semibold text-slate-900">Discover Competitors</h2>
-              <button onClick={() => { setShowDiscoverModal(false); setDiscoverResults([]); setSelectedResult(null); }} className="text-slate-500 hover:text-slate-700">
+              <h2 className="text-xl font-semibold text-slate-900 dark:text-slate-100">Discover Competitors</h2>
+              <button onClick={() => { setShowDiscoverModal(false); setDiscoverResults([]); setSelectedResult(null); }} className="text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200">
                 <X className="w-5 h-5" />
               </button>
             </div>
@@ -350,7 +350,7 @@ export default function Competitors() {
                   value={discoverQuery}
                   onChange={e => setDiscoverQuery(e.target.value)}
                   placeholder="Enter search query (e.g., 'online bookstore', 'electronics retailer')"
-                  className="flex-1 px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent"
+                  className="flex-1 px-3 py-2 border border-slate-300 dark:border-slate-600 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent"
                   disabled={isDiscovering}
                 />
                 <button
@@ -364,23 +364,23 @@ export default function Competitors() {
             </form>
 
             {discoverError && (
-              <div className="p-3 bg-red-50 border border-red-200 text-red-700 text-sm rounded-lg mb-4">
+              <div className="p-3 bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-800 text-red-700 dark:text-red-300 text-sm rounded-lg mb-4">
                 {discoverError}
               </div>
             )}
 
             {selectedResult && (
               <div className="space-y-4">
-                <div className="p-4 bg-slate-50 border border-slate-200 rounded-lg">
+                <div className="p-4 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 rounded-lg">
                   <div className="flex items-center justify-between mb-3">
-                    <h3 className="font-medium text-slate-900">Add Competitor</h3>
-                    <button onClick={() => setSelectedResult(null)} className="text-slate-500 hover:text-slate-700">
+                    <h3 className="font-medium text-slate-900 dark:text-slate-100">Add Competitor</h3>
+                    <button onClick={() => setSelectedResult(null)} className="text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200">
                       <X className="w-5 h-5" />
                     </button>
                   </div>
                   
                   {!isLikelyCompetitor(selectedResult.url, selectedResult.title, selectedResult.description) && (
-                    <div className="mb-3 p-3 bg-amber-50 border border-amber-200 text-amber-700 text-sm rounded-lg flex items-start gap-2">
+                    <div className="mb-3 p-3 bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800 text-amber-700 dark:text-amber-300 text-sm rounded-lg flex items-start gap-2">
                       <AlertCircle className="w-5 h-5 flex-shrink-0 mt-0.5" />
                       <span>
                         <strong>Warning:</strong> This result may not be a direct competitor website. 
@@ -392,19 +392,19 @@ export default function Competitors() {
 
                   <form onSubmit={handleAddCompetitor} className="space-y-3">
                     <div>
-                      <label htmlFor="editName" className="block text-sm font-medium text-slate-700 mb-1">Competitor Name</label>
+                      <label htmlFor="editName" className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">Competitor Name</label>
                       <input
                         type="text"
                         id="editName"
                         value={editName}
                         onChange={e => setEditName(e.target.value)}
                         placeholder="Enter competitor name"
-                        className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent"
+                        className="w-full px-3 py-2 border border-slate-300 dark:border-slate-600 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent"
                         disabled={isAdding}
                       />
                     </div>
                     <div>
-                      <label htmlFor="editWebsite" className="block text-sm font-medium text-slate-700 mb-1">Website URL</label>
+                      <label htmlFor="editWebsite" className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">Website URL</label>
                       <div className="flex items-center gap-2">
                         <input
                           type="url"
@@ -412,23 +412,23 @@ export default function Competitors() {
                           value={editWebsite}
                           onChange={e => setEditWebsite(e.target.value)}
                           placeholder="https://example.com"
-                          className="flex-1 px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent"
+                          className="flex-1 px-3 py-2 border border-slate-300 dark:border-slate-600 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent"
                           disabled={isAdding}
                         />
-                        <a href={selectedResult.url} target="_blank" rel="noopener noreferrer" className="text-slate-500 hover:text-purple-600" title="Open original result">
+                        <a href={selectedResult.url} target="_blank" rel="noopener noreferrer" className="text-slate-500 dark:text-slate-400 hover:text-purple-600" title="Open original result">
                           <ExternalLink className="w-5 h-5" />
                         </a>
                       </div>
                     </div>
                     
                     {addError && (
-                      <div className="p-3 bg-red-50 border border-red-200 text-red-700 text-sm rounded-lg">
+                      <div className="p-3 bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-800 text-red-700 dark:text-red-300 text-sm rounded-lg">
                         {addError}
                       </div>
                     )}
                     
                     {addSuccess && (
-                      <div className="p-3 bg-green-50 border border-green-200 text-green-700 text-sm rounded-lg">
+                      <div className="p-3 bg-green-50 dark:bg-green-950/40 border border-green-200 dark:border-green-800 text-green-700 dark:text-green-300 text-sm rounded-lg">
                         {addSuccess}
                       </div>
                     )}
@@ -437,7 +437,7 @@ export default function Competitors() {
                       <button
                         type="button"
                         onClick={() => setSelectedResult(null)}
-                        className="px-4 py-2 text-sm font-medium text-slate-700 bg-slate-100 rounded-lg hover:bg-slate-200 transition-colors"
+                        className="px-4 py-2 text-sm font-medium text-slate-700 dark:text-slate-300 bg-slate-100 dark:bg-slate-800 rounded-lg hover:bg-slate-200 dark:hover:bg-slate-600 transition-colors"
                         disabled={isAdding}
                       >
                         Cancel
@@ -458,20 +458,20 @@ export default function Competitors() {
 
             {discoverResults.length > 0 && !selectedResult && (
               <div className="space-y-2">
-                <h3 className="text-sm font-medium text-slate-700">Search Results</h3>
+                <h3 className="text-sm font-medium text-slate-700 dark:text-slate-300">Search Results</h3>
                 {discoverResults.map((result, index) => (
-                  <div key={index} className="p-3 border border-slate-200 rounded-lg hover:bg-slate-50 cursor-pointer transition-colors" onClick={() => handleSelectResult(result)}>
+                  <div key={index} className="p-3 border border-slate-200 dark:border-slate-700 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-800 cursor-pointer transition-colors" onClick={() => handleSelectResult(result)}>
                     <div className="flex items-start justify-between gap-3">
                       <div className="flex-1 min-w-0">
-                        <p className="font-medium text-slate-900 truncate">{result.title || result.url}</p>
-                        <p className="text-sm text-slate-500 truncate">{result.url}</p>
+                        <p className="font-medium text-slate-900 dark:text-slate-100 truncate">{result.title || result.url}</p>
+                        <p className="text-sm text-slate-500 dark:text-slate-400 truncate">{result.url}</p>
                         {result.description && (
-                          <p className="text-sm text-slate-600 mt-1 line-clamp-2">{result.description}</p>
+                          <p className="text-sm text-slate-600 dark:text-slate-400 mt-1 line-clamp-2">{result.description}</p>
                         )}
                       </div>
                       <button
                         onClick={(e) => { e.stopPropagation(); handleSelectResult(result); }}
-                        className="flex-shrink-0 px-3 py-1.5 text-sm font-medium text-purple-600 bg-purple-50 rounded-lg hover:bg-purple-100 transition-colors"
+                        className="flex-shrink-0 px-3 py-1.5 text-sm font-medium text-purple-600 dark:text-purple-400 bg-purple-50 dark:bg-purple-900/20 rounded-lg hover:bg-purple-100 dark:hover:bg-purple-900/30 transition-colors"
                       >
                         <Plus className="w-4 h-4 inline mr-1" />
                         Add
@@ -485,7 +485,7 @@ export default function Competitors() {
             <div className="mt-6 flex justify-end gap-3">
               <button
                 onClick={() => { setShowDiscoverModal(false); setDiscoverResults([]); setSelectedResult(null); }}
-                className="px-4 py-2 text-sm font-medium text-slate-700 bg-slate-100 rounded-lg hover:bg-slate-200 transition-colors"
+                className="px-4 py-2 text-sm font-medium text-slate-700 dark:text-slate-300 bg-slate-100 dark:bg-slate-800 rounded-lg hover:bg-slate-200 dark:hover:bg-slate-600 transition-colors"
               >
                 Close
               </button>
