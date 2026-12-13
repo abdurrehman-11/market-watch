@@ -2,7 +2,7 @@ import type { ReactNode } from 'react'
 import { Radar } from 'lucide-react'
 
 export const authInputClass =
-  'w-full rounded-xl border border-slate-200 bg-slate-50/70 py-2.5 pl-11 pr-11 text-sm text-slate-900 placeholder:text-slate-400 outline-none transition focus:border-purple-400 focus:bg-white focus:ring-4 focus:ring-purple-500/10'
+  'w-full rounded-xl border border-slate-200 bg-slate-50/70 py-3 pl-11 pr-11 text-sm text-slate-900 placeholder:text-slate-400 outline-none transition focus:border-purple-400 focus:bg-white focus:ring-4 focus:ring-purple-500/10'
 
 export const authInputErrorClass = 'border-rose-300 focus:border-rose-400 focus:ring-rose-500/10'
 
@@ -27,7 +27,7 @@ export function AuthLayout({ children }: { children: ReactNode }) {
           <p className="mt-1.5 text-sm text-slate-400">Competitor intelligence for small businesses</p>
         </div>
 
-        <div className="rounded-2xl bg-white p-8 shadow-2xl shadow-black/50 sm:p-10">{children}</div>
+        <div className="rounded-2xl bg-white p-5 shadow-2xl shadow-black/50 sm:p-10">{children}</div>
       </div>
     </div>
   )

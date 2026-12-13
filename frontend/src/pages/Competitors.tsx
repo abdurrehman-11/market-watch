@@ -207,7 +207,7 @@ export default function Competitors() {
           <AlertTriangle className="w-16 h-16 text-red-500 mx-auto mb-4" />
           <h2 className="text-xl font-semibold text-slate-900 dark:text-slate-100 mb-2">Failed to load competitors</h2>
           <p className="text-slate-600 dark:text-slate-400 mb-4">{error}</p>
-          <button onClick={fetchData} className="px-4 py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700">
+          <button onClick={fetchData} className="min-h-11 px-5 py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700">
             <RefreshCw className="w-4 h-4 inline mr-2" /> Retry
           </button>
         </div>
@@ -217,16 +217,16 @@ export default function Competitors() {
 
   return (
     <div className="max-w-7xl mx-auto py-6 px-4 sm:px-6 lg:px-8">
-      <div className="flex items-center justify-between mb-8">
-        <div>
-          <h1 className="text-3xl font-bold text-slate-900 dark:text-slate-100">Competitors</h1>
+      <div className="flex flex-wrap items-center justify-between gap-4 mb-8">
+        <div className="min-w-0">
+          <h1 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-slate-100">Competitors</h1>
           <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
             Monitor competitor pricing, availability, and product changes.
           </p>
         </div>
         <button
           onClick={() => { setShowDiscoverModal(true); setDiscoverQuery(''); setDiscoverResults([]); setSelectedResult(null); }}
-          className="flex items-center gap-2 px-4 py-2 bg-purple-600 text-white text-sm font-medium rounded-lg hover:bg-purple-700 transition-colors"
+          className="flex flex-shrink-0 items-center gap-2 min-h-11 px-4 py-2 bg-purple-600 text-white text-sm font-medium rounded-lg hover:bg-purple-700 transition-colors"
         >
           <Search className="w-4 h-4" />
           Discover Competitors
@@ -251,8 +251,8 @@ export default function Competitors() {
             const uniqueProducts = new Set(competitorSnapshots.map(s => s.product_name).filter(Boolean)).size
 
             return (
-              <div key={competitor.id} className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-700 p-6 shadow-sm">
-                <div className="flex items-start justify-between mb-4">
+              <div key={competitor.id} className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-700 p-4 sm:p-6 shadow-sm">
+                <div className="flex flex-col gap-4 mb-4 xl:flex-row xl:items-start xl:justify-between">
                   <div className="flex items-center gap-3 flex-1 min-w-0">
                     <div className="w-12 h-12 rounded-lg bg-blue-100 dark:bg-blue-900/30 flex items-center justify-center flex-shrink-0">
                       <Users className="w-6 h-6 text-blue-600 dark:text-blue-400" />
@@ -262,7 +262,7 @@ export default function Competitors() {
                       <p className="text-sm text-slate-500 dark:text-slate-400 truncate">{competitor.website}</p>
                     </div>
                   </div>
-                  <div className="flex items-center gap-4 ml-4">
+                  <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
                     <div className="text-right">
                       <p className="text-sm font-medium text-slate-900 dark:text-slate-100">{uniqueProducts}</p>
                       <p className="text-xs text-slate-500 dark:text-slate-400">Products Tracked</p>
@@ -276,7 +276,7 @@ export default function Competitors() {
                       <p className="text-xs text-slate-500 dark:text-slate-400">Last Scanned</p>
                     </div>
                     <span className={clsx(
-                      'px-3 py-1 text-xs font-medium rounded-full',
+                      'flex-shrink-0 whitespace-nowrap px-3 py-1 text-xs font-medium rounded-full',
                       competitor.last_scanned_at ? 'bg-green-100 dark:bg-green-900/30 text-green-700 dark:text-green-300' : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400'
                     )}>
                       {competitor.last_scanned_at ? 'Active' : 'Not Scanned'}
@@ -285,8 +285,8 @@ export default function Competitors() {
                 </div>
 
                 {latestSnapshots.length > 0 ? (
-                  <div className="overflow-x-auto">
-                    <table className="w-full text-sm">
+                  <div className="overflow-x-auto rounded-lg">
+                    <table className="w-full min-w-[600px] text-sm">
                       <thead>
                         <tr className="border-b border-slate-200 dark:border-slate-700">
                           <th className="text-left py-2 px-3 font-medium text-slate-500 dark:text-slate-400">Product</th>
@@ -299,7 +299,7 @@ export default function Competitors() {
                         {latestSnapshots.map((snapshot) => (
                           <tr key={snapshot.id} className="hover:bg-slate-50 dark:hover:bg-slate-800">
                             <td className="py-3 px-3">
-                              <p className="font-medium text-slate-900 dark:text-slate-100 truncate max-w-xs">
+                              <p className="font-medium text-slate-900 dark:text-slate-100 break-words max-w-[260px]">
                                 {snapshot.product_name || 'Unknown Product'}
                               </p>
                               {snapshot.is_demo_data && (
@@ -314,7 +314,7 @@ export default function Competitors() {
                             <td className="py-3 px-3 text-center">
                               {getAvailabilityIcon(snapshot.availability)}
                             </td>
-                            <td className="py-3 px-3 text-right text-slate-500 dark:text-slate-400">
+                            <td className="py-3 px-3 text-right whitespace-nowrap text-slate-500 dark:text-slate-400">
                               {new Date(snapshot.collected_at).toLocaleString()}
                             </td>
                           </tr>
@@ -335,28 +335,28 @@ export default function Competitors() {
 
       {showDiscoverModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50" onClick={() => { setShowDiscoverModal(false); setDiscoverResults([]); setSelectedResult(null); }}>
-          <div className="bg-white dark:bg-slate-900 rounded-xl p-6 w-full max-w-3xl max-h-[90vh] overflow-y-auto" onClick={e => e.stopPropagation()}>
+          <div className="bg-white dark:bg-slate-900 rounded-xl p-4 sm:p-6 w-full max-w-3xl max-h-[90vh] overflow-y-auto" onClick={e => e.stopPropagation()}>
             <div className="flex items-center justify-between mb-4">
               <h2 className="text-xl font-semibold text-slate-900 dark:text-slate-100">Discover Competitors</h2>
-              <button onClick={() => { setShowDiscoverModal(false); setDiscoverResults([]); setSelectedResult(null); }} className="text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200">
+              <button aria-label="Close" onClick={() => { setShowDiscoverModal(false); setDiscoverResults([]); setSelectedResult(null); }} className="flex h-11 w-11 flex-shrink-0 items-center justify-center -mr-2 rounded-lg text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700">
                 <X className="w-5 h-5" />
               </button>
             </div>
             
             <form onSubmit={handleDiscover} className="mb-6">
-              <div className="flex gap-2">
+              <div className="flex flex-col min-[420px]:flex-row gap-2">
                 <input
                   type="text"
                   value={discoverQuery}
                   onChange={e => setDiscoverQuery(e.target.value)}
                   placeholder="Enter search query (e.g., 'online bookstore', 'electronics retailer')"
-                  className="flex-1 px-3 py-2 border border-slate-300 dark:border-slate-600 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent"
+                  className="flex-1 min-w-0 min-h-11 px-3 py-2 border border-slate-300 dark:border-slate-600 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent"
                   disabled={isDiscovering}
                 />
                 <button
                   type="submit"
                   disabled={isDiscovering || !discoverQuery.trim()}
-                  className="px-4 py-2 bg-purple-600 text-white text-sm font-medium rounded-lg hover:bg-purple-700 transition-colors disabled:opacity-50"
+                  className="flex-shrink-0 min-h-11 px-5 py-2 bg-purple-600 text-white text-sm font-medium rounded-lg hover:bg-purple-700 transition-colors disabled:opacity-50"
                 >
                   {isDiscovering ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Search'}
                 </button>
@@ -374,7 +374,7 @@ export default function Competitors() {
                 <div className="p-4 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 rounded-lg">
                   <div className="flex items-center justify-between mb-3">
                     <h3 className="font-medium text-slate-900 dark:text-slate-100">Add Competitor</h3>
-                    <button onClick={() => setSelectedResult(null)} className="text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200">
+                    <button aria-label="Clear selection" onClick={() => setSelectedResult(null)} className="flex h-11 w-11 flex-shrink-0 items-center justify-center -mr-2 rounded-lg text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800">
                       <X className="w-5 h-5" />
                     </button>
                   </div>
@@ -399,7 +399,7 @@ export default function Competitors() {
                         value={editName}
                         onChange={e => setEditName(e.target.value)}
                         placeholder="Enter competitor name"
-                        className="w-full px-3 py-2 border border-slate-300 dark:border-slate-600 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent"
+                        className="w-full px-3 py-2.5 border border-slate-300 dark:border-slate-600 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent"
                         disabled={isAdding}
                       />
                     </div>
@@ -412,10 +412,10 @@ export default function Competitors() {
                           value={editWebsite}
                           onChange={e => setEditWebsite(e.target.value)}
                           placeholder="https://example.com"
-                          className="flex-1 px-3 py-2 border border-slate-300 dark:border-slate-600 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent"
+                          className="flex-1 min-w-0 min-h-11 px-3 py-2 border border-slate-300 dark:border-slate-600 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent"
                           disabled={isAdding}
                         />
-                        <a href={selectedResult.url} target="_blank" rel="noopener noreferrer" className="text-slate-500 dark:text-slate-400 hover:text-purple-600" title="Open original result">
+                        <a href={selectedResult.url} target="_blank" rel="noopener noreferrer" aria-label="Open original result" className="flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-lg text-slate-500 dark:text-slate-400 hover:text-purple-600 hover:bg-slate-100 dark:hover:bg-slate-800" title="Open original result">
                           <ExternalLink className="w-5 h-5" />
                         </a>
                       </div>
@@ -433,11 +433,11 @@ export default function Competitors() {
                       </div>
                     )}
 
-                    <div className="flex justify-end gap-3 pt-2">
+                    <div className="flex flex-col-reverse min-[420px]:flex-row justify-end gap-3 pt-2">
                       <button
                         type="button"
                         onClick={() => setSelectedResult(null)}
-                        className="px-4 py-2 text-sm font-medium text-slate-700 dark:text-slate-300 bg-slate-100 dark:bg-slate-800 rounded-lg hover:bg-slate-200 dark:hover:bg-slate-600 transition-colors"
+                        className="min-h-11 px-5 py-2 text-sm font-medium text-slate-700 dark:text-slate-300 bg-slate-100 dark:bg-slate-800 rounded-lg hover:bg-slate-200 dark:hover:bg-slate-600 transition-colors"
                         disabled={isAdding}
                       >
                         Cancel
@@ -445,7 +445,7 @@ export default function Competitors() {
                       <button
                         type="submit"
                         disabled={isAdding || !editName.trim() || !editWebsite.trim()}
-                        className="flex items-center gap-2 px-4 py-2 text-sm font-medium rounded-lg transition-colors bg-purple-600 text-white hover:bg-purple-700 disabled:opacity-50"
+                        className="inline-flex min-h-11 items-center justify-center gap-2 px-5 py-2 text-sm font-medium rounded-lg transition-colors bg-purple-600 text-white hover:bg-purple-700 disabled:opacity-50"
                       >
                         {isAdding ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
                         {isAdding ? 'Adding...' : 'Add Competitor'}
@@ -471,7 +471,7 @@ export default function Competitors() {
                       </div>
                       <button
                         onClick={(e) => { e.stopPropagation(); handleSelectResult(result); }}
-                        className="flex-shrink-0 px-3 py-1.5 text-sm font-medium text-purple-600 dark:text-purple-400 bg-purple-50 dark:bg-purple-900/20 rounded-lg hover:bg-purple-100 dark:hover:bg-purple-900/30 transition-colors"
+                        className="inline-flex min-h-11 flex-shrink-0 items-center px-4 py-1.5 text-sm font-medium text-purple-600 dark:text-purple-400 bg-purple-50 dark:bg-purple-900/20 rounded-lg hover:bg-purple-100 dark:hover:bg-purple-900/30 transition-colors"
                       >
                         <Plus className="w-4 h-4 inline mr-1" />
                         Add
@@ -485,7 +485,7 @@ export default function Competitors() {
             <div className="mt-6 flex justify-end gap-3">
               <button
                 onClick={() => { setShowDiscoverModal(false); setDiscoverResults([]); setSelectedResult(null); }}
-                className="px-4 py-2 text-sm font-medium text-slate-700 dark:text-slate-300 bg-slate-100 dark:bg-slate-800 rounded-lg hover:bg-slate-200 dark:hover:bg-slate-600 transition-colors"
+                className="min-h-11 px-5 py-2 text-sm font-medium text-slate-700 dark:text-slate-300 bg-slate-100 dark:bg-slate-800 rounded-lg hover:bg-slate-200 dark:hover:bg-slate-600 transition-colors"
               >
                 Close
               </button>

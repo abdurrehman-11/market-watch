@@ -6,4 +6,54 @@
   :root {
     --radius: 0.5rem;
   }
+
+  html {
+    scroll-behavior: smooth;
+    -webkit-text-size-adjust: 100%;
+  }
+
+  /* The page itself must never scroll horizontally. `clip` avoids creating
+     a scroll container so position: sticky keeps working; `hidden` is the
+     fallback for browsers without clip support. Wide content (tables) gets
+     its own contained overflow-x-auto wrappers instead. */
+  html,
+  body {
+    overflow-x: hidden;
+    overflow-x: clip;
+  }
+
+  img,
+  svg,
+  video,
+  canvas {
+    max-width: 100%;
+  }
+
+  /* Visible keyboard focus for interactive elements that carry no
+     focus-ring utility of their own. Elements with focus:ring-* keep
+     their ring (their utility wins on specificity) and elements with
+     focus:outline-none keep theirs. */
+  a:focus-visible,
+  button:focus-visible,
+  input:focus-visible,
+  select:focus-visible,
+  textarea:focus-visible,
+  [tabindex]:focus-visible {
+    outline: 2px solid #a855f7;
+    outline-offset: 2px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    html {
+      scroll-behavior: auto;
+    }
+
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
 }

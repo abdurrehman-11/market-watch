@@ -203,7 +203,7 @@ export default function Dashboard() {
           <AlertTriangle className="w-16 h-16 text-red-500 mx-auto mb-4" />
           <h2 className="text-xl font-semibold text-slate-900 dark:text-slate-100 mb-2">Failed to load dashboard</h2>
           <p className="text-slate-600 dark:text-slate-400 mb-4">{error}</p>
-          <button onClick={fetchDashboardData} className="px-4 py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700">
+          <button onClick={fetchDashboardData} className="min-h-11 px-5 py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700">
             <RefreshCw className="w-4 h-4 inline mr-2" /> Retry
           </button>
         </div>
@@ -217,13 +217,13 @@ export default function Dashboard() {
         <div className="mb-8">
           <div className="flex items-center justify-between flex-wrap gap-4">
             <div>
-              <h1 className="text-3xl font-bold text-slate-900 dark:text-slate-100">Market Watch</h1>
+              <h1 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-slate-100">Market Watch</h1>
               <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
                 AI-powered competitor intelligence for small businesses. Monitor prices, track availability, and get actionable insights.
               </p>
             </div>
-            <div className="flex items-center gap-3">
-              <button className="relative p-2 text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700 rounded-lg transition-colors">
+            <div className="flex flex-wrap items-center gap-2 sm:gap-3">
+              <button aria-label="Notifications" className="relative flex h-11 w-11 flex-shrink-0 items-center justify-center p-2 text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700 rounded-lg transition-colors">
                 <Bell className="w-5 h-5" />
                 <span className="absolute top-1 right-1 w-2 h-2 bg-red-500 rounded-full" />
               </button>
@@ -233,7 +233,7 @@ export default function Dashboard() {
                     onClick={handleRunScan}
                     disabled={isScanning}
                     className={clsx(
-                      'flex items-center gap-2 px-4 py-2 text-sm font-medium rounded-lg transition-colors',
+                      'flex flex-1 sm:flex-none items-center justify-center gap-2 min-h-11 px-4 py-2 text-sm font-medium rounded-lg transition-colors',
                       isScanning
                         ? 'bg-slate-300 dark:bg-slate-700 text-slate-500 dark:text-slate-400 cursor-not-allowed dark:bg-slate-700 dark:text-slate-400'
                         : 'bg-purple-600 text-white hover:bg-purple-700'
@@ -250,7 +250,7 @@ export default function Dashboard() {
                     onClick={handleGenerateInsights}
                     disabled={isGeneratingInsights}
                     className={clsx(
-                      'flex items-center gap-2 px-4 py-2 text-sm font-medium rounded-lg transition-colors',
+                      'flex flex-1 sm:flex-none items-center justify-center gap-2 min-h-11 px-4 py-2 text-sm font-medium rounded-lg transition-colors',
                       isGeneratingInsights
                         ? 'bg-slate-300 dark:bg-slate-700 text-slate-500 dark:text-slate-400 cursor-not-allowed dark:bg-slate-700 dark:text-slate-400'
                         : 'bg-amber-600 text-white hover:bg-amber-700'
@@ -267,7 +267,7 @@ export default function Dashboard() {
               ) : (
                 <Link
                   to="/businesses"
-                  className="flex items-center gap-2 px-4 py-2 text-sm font-medium rounded-lg bg-purple-600 text-white hover:bg-purple-700 transition-colors"
+                  className="flex flex-1 sm:flex-none items-center justify-center gap-2 min-h-11 px-4 py-2 text-sm font-medium rounded-lg bg-purple-600 text-white hover:bg-purple-700 transition-colors"
                 >
                   <Building2 className="w-4 h-4" />
                   Add Your Business
@@ -350,19 +350,19 @@ export default function Dashboard() {
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-8">
-          <div className="lg:col-span-2">
+          <div className="lg:col-span-2 min-w-0">
             <PriceTrendsChart 
               snapshots={data?.snapshots || []}
               competitors={data?.competitors || []}
             />
           </div>
-          <div className="space-y-4">
+          <div className="space-y-4 min-w-0">
             <AIRecommendationPanel insights={data?.insights || []} />
           </div>
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
-          <div>
+          <div className="min-w-0">
             <h2 className="text-lg font-semibold text-slate-900 dark:text-slate-100 mb-4 flex items-center gap-2">
               <Info className="w-5 h-5 text-purple-600 dark:text-purple-400" />
               Latest Insights
@@ -389,7 +389,7 @@ export default function Dashboard() {
               />
             )}
           </div>
-          <div>
+          <div className="min-w-0">
             <h2 className="text-lg font-semibold text-slate-900 dark:text-slate-100 mb-4 flex items-center gap-2">
               <span className="w-5 h-5 text-purple-600 dark:text-purple-400">🏢</span>
               Competitor Overview
@@ -424,17 +424,17 @@ export default function Dashboard() {
             Scan History
           </h2>
           {data?.scanRuns && data.scanRuns.length > 0 ? (
-            <div className="overflow-x-auto">
-              <table className="w-full text-sm">
+            <div className="overflow-x-auto rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900">
+              <table className="w-full min-w-[640px] text-sm">
                 <thead>
                   <tr className="text-left text-slate-500 dark:text-slate-400 border-b border-slate-200 dark:border-slate-700">
-                    <th className="pb-2 font-medium">Status</th>
-                    <th className="pb-2 font-medium">Started</th>
-                    <th className="pb-2 font-medium">Completed</th>
-                    <th className="pb-2 font-medium">Competitors</th>
-                    <th className="pb-2 font-medium">Pages</th>
-                    <th className="pb-2 font-medium">Products</th>
-                    <th className="pb-2 font-medium">Changes</th>
+                    <th className="px-3 py-2 whitespace-nowrap font-medium">Status</th>
+                    <th className="px-3 py-2 whitespace-nowrap font-medium">Started</th>
+                    <th className="px-3 py-2 whitespace-nowrap font-medium">Completed</th>
+                    <th className="px-3 py-2 whitespace-nowrap font-medium">Competitors</th>
+                    <th className="px-3 py-2 whitespace-nowrap font-medium">Pages</th>
+                    <th className="px-3 py-2 whitespace-nowrap font-medium">Products</th>
+                    <th className="px-3 py-2 whitespace-nowrap font-medium">Changes</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
@@ -452,16 +452,16 @@ export default function Dashboard() {
                           {run.status}
                         </span>
                       </td>
-                      <td className="py-2 text-slate-700 dark:text-slate-300">
+                      <td className="px-3 py-2 whitespace-nowrap text-slate-700 dark:text-slate-300">
                         {new Date(run.started_at).toLocaleString()}
                       </td>
-                      <td className="py-2 text-slate-700 dark:text-slate-300">
+                      <td className="px-3 py-2 whitespace-nowrap text-slate-700 dark:text-slate-300">
                         {run.completed_at ? new Date(run.completed_at).toLocaleString() : '-'}
                       </td>
-                      <td className="py-2 text-slate-700 dark:text-slate-300">{run.competitors_scanned}</td>
-                      <td className="py-2 text-slate-700 dark:text-slate-300">{run.pages_scraped}</td>
-                      <td className="py-2 text-slate-700 dark:text-slate-300">{run.products_extracted}</td>
-                      <td className="py-2 text-slate-700 dark:text-slate-300">
+                      <td className="px-3 py-2 text-slate-700 dark:text-slate-300">{run.competitors_scanned}</td>
+                      <td className="px-3 py-2 text-slate-700 dark:text-slate-300">{run.pages_scraped}</td>
+                      <td className="px-3 py-2 text-slate-700 dark:text-slate-300">{run.products_extracted}</td>
+                      <td className="px-3 py-2 text-slate-700 dark:text-slate-300">
                         {run.changes_detected > 0 ? (
                           <span className="font-medium text-purple-600 dark:text-purple-400">{run.changes_detected}</span>
                         ) : (

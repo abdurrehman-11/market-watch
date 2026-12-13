@@ -50,7 +50,7 @@ export function InsightCard({ insight }: InsightCardProps) {
         <div className="flex-1 min-w-0">
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2 flex-wrap">
-              <h4 className="text-sm font-medium text-slate-900 dark:text-slate-100">{insight.title}</h4>
+              <h4 className="text-sm font-medium text-slate-900 dark:text-slate-100 break-words">{insight.title}</h4>
               <span className={clsx('px-2 py-0.5 text-xs font-medium rounded-full', severityClass)}>
                 {insight.severity.charAt(0).toUpperCase() + insight.severity.slice(1)}
               </span>
@@ -60,7 +60,7 @@ export function InsightCard({ insight }: InsightCardProps) {
             </div>
           </div>
           <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">{insight.explanation}</p>
-          <div className="mt-2 flex items-center gap-3 text-xs text-slate-500 dark:text-slate-400">
+          <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-500 dark:text-slate-400">
             <span>Confidence: {Math.round(insight.confidence * 100)}%</span>
             <span>{new Date(insight.created_at).toLocaleString()}</span>
             {insight.actionable && <span className="text-green-600 dark:text-green-400 font-medium">Actionable</span>}

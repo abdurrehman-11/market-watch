@@ -79,7 +79,7 @@ export function PriceTrendsChart({ snapshots, competitors }: PriceTrendsChartPro
 
   if (sortedDates.length === 0) {
     return (
-      <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-700 p-8 h-[350px]">
+      <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-700 p-4 sm:p-8 min-h-[320px] sm:min-h-[350px]">
         <div className="flex flex-col items-center justify-center h-full text-center">
           <div className="w-16 h-16 rounded-full bg-slate-100 dark:bg-slate-800 flex items-center justify-center mb-4">
             <svg className="w-8 h-8 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -107,7 +107,7 @@ export function PriceTrendsChart({ snapshots, competitors }: PriceTrendsChartPro
   const colors = ['#3b82f6', '#f97316', '#22c55e', '#a855f7', '#ec4899', '#06b6d4']
 
   return (
-    <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-700 p-6 h-[350px]">
+    <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-700 p-4 sm:p-6 min-h-[320px] sm:min-h-[350px] overflow-hidden">
       <div className="mb-4">
         <h2 className="text-lg font-semibold text-slate-900 dark:text-slate-100 flex items-center gap-2">
           <svg className="w-5 h-5 text-purple-600 dark:text-purple-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -117,9 +117,9 @@ export function PriceTrendsChart({ snapshots, competitors }: PriceTrendsChartPro
         </h2>
         <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">Historical price comparison across competitors</p>
       </div>
-      <div className="h-[280px]">
+      <div className="h-[240px] sm:h-[280px]">
         <ResponsiveContainer width="100%" height="100%">
-          <LineChart data={chartData} margin={{ top: 5, right: 30, left: 20, bottom: 5 }}>
+          <LineChart data={chartData} margin={{ top: 5, right: 12, left: 4, bottom: 5 }}>
             <CartesianGrid strokeDasharray="3 3" stroke={gridStroke} />
             <XAxis 
               dataKey="date" 
@@ -127,12 +127,15 @@ export function PriceTrendsChart({ snapshots, competitors }: PriceTrendsChartPro
               fontSize={12}
               tickLine={false}
               axisLine={{ stroke: gridStroke }}
+              interval="preserveStartEnd"
+              minTickGap={24}
             />
             <YAxis 
               stroke={axisStroke}
               fontSize={12}
               tickLine={false}
               axisLine={false}
+              width={48}
               tickFormatter={(value) => `$${value}`}
             />
             <Tooltip 
@@ -151,7 +154,7 @@ export function PriceTrendsChart({ snapshots, competitors }: PriceTrendsChartPro
             />
             <Legend 
               wrapperStyle={{ paddingTop: '10px' }}
-              formatter={(value) => <span style={{ fontSize: '12px', color: legendColor }}>{value}</span>}
+              formatter={(value) => <span style={{ fontSize: '12px', color: legendColor }} title={value}>{value.length > 32 ? `${value.slice(0, 32)}…` : value}</span>}
             />
             {Array.from(productGroups.keys()).map((productName, index) => (
               <Line

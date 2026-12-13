@@ -47,7 +47,7 @@ export function CompetitorCard({ competitor, snapshots }: CompetitorCardProps) {
           <h3 className="font-semibold text-slate-900 dark:text-slate-100 truncate">{competitor.name}</h3>
           <p className="text-sm text-slate-500 dark:text-slate-400 truncate mt-1">{competitor.website}</p>
         </div>
-        <span className="px-2 py-1 text-xs font-medium bg-purple-50 dark:bg-purple-900/20 text-purple-700 dark:text-purple-300 rounded-full">
+        <span className="ml-3 flex-shrink-0 px-2 py-1 text-xs font-medium bg-purple-50 dark:bg-purple-900/20 text-purple-700 dark:text-purple-300 rounded-full">
           {competitor.last_scanned_at ? 'Active' : 'Not scanned'}
         </span>
       </div>
@@ -67,7 +67,7 @@ export function CompetitorCard({ competitor, snapshots }: CompetitorCardProps) {
                   </p>
                 </div>
               </div>
-              <div className="text-right ml-4">
+              <div className="text-right ml-4 flex-shrink-0">
                 <p className="text-sm font-semibold text-slate-900 dark:text-slate-100">
                   {formatPrice(snapshot.price, snapshot.currency)}
                 </p>

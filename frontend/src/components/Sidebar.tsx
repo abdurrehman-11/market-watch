@@ -7,7 +7,8 @@ import {
   Settings,
   ChevronLeft,
   ChevronRight,
-  LogOut
+  LogOut,
+  X
 } from 'lucide-react'
 import { clsx } from 'clsx'
 
@@ -17,6 +18,8 @@ interface SidebarProps {
   /** Mobile drawer visibility (below lg). */
   isMobileOpen?: boolean
   onToggle?: () => void
+  /** Called when a nav link is selected (used to close the mobile drawer). */
+  onNavigate?: () => void
   profileName?: string
   profileEmail?: string
   onLogout?: () => void
@@ -29,14 +32,14 @@ function getInitials(name: string): string {
 }
 
 const navigation = [
-  { name: 'Dashboard', href: '/', icon: LayoutDashboard },
+  { name: 'Dashboard', href: '/dashboard', icon: LayoutDashboard },
   { name: 'Businesses', href: '/businesses', icon: Building2 },
   { name: 'Competitors', href: '/competitors', icon: Users },
   { name: 'Changes', href: '/changes', icon: Activity },
   { name: 'Settings', href: '/settings', icon: Settings },
 ]
 
-export function Sidebar({ isCollapsed = false, isMobileOpen = false, onToggle, profileName = 'Market Watch User', profileEmail = 'admin@marketwatch.app', onLogout }: SidebarProps) {
+export function Sidebar({ isCollapsed = false, isMobileOpen = false, onToggle, onNavigate, profileName = 'Market Watch User', profileEmail = 'admin@marketwatch.app', onLogout }: SidebarProps) {
   const location = useLocation()
   // Icon-only rendering applies to the collapsed desktop rail only; the
   // mobile drawer always shows labels when open.
@@ -44,6 +47,7 @@ export function Sidebar({ isCollapsed = false, isMobileOpen = false, onToggle, p
 
   return (
     <aside
+      id="app-sidebar"
       className={clsx(
         'fixed inset-y-0 left-0 z-50 bg-slate-950 text-white transition-transform duration-300 flex flex-col',
         isMobileOpen ? 'translate-x-0' : '-translate-x-full',
@@ -55,13 +59,20 @@ export function Sidebar({ isCollapsed = false, isMobileOpen = false, onToggle, p
     >
       <div className="flex flex-col h-full">
         <div className={clsx('flex items-center justify-between h-16 px-4 border-b border-slate-800', effectiveCollapsed && 'justify-center')}>
-          <Link to="/" className={clsx('flex items-center gap-2 font-bold text-xl text-white transition-opacity', effectiveCollapsed && 'opacity-0 w-0')}>
+          <Link to="/dashboard" onClick={onNavigate} className={clsx('flex items-center gap-2 font-bold text-xl text-white transition-opacity min-w-0', effectiveCollapsed && 'opacity-0 w-0')}>
             <span className="text-purple-400">▣</span>
-            <span>Market Watch</span>
+            <span className="truncate">Market Watch</span>
           </Link>
           <button
             onClick={onToggle}
-            className={clsx('text-slate-400 hover:text-white transition-colors p-1 rounded', effectiveCollapsed && 'ml-auto')}
+            className="lg:hidden flex h-11 w-11 flex-shrink-0 items-center justify-center text-slate-300 hover:text-white transition-colors rounded-lg"
+            aria-label="Close menu"
+          >
+            <X size={22} aria-hidden="true" />
+          </button>
+          <button
+            onClick={onToggle}
+            className={clsx('hidden lg:flex h-11 w-11 flex-shrink-0 items-center justify-center text-slate-400 hover:text-white transition-colors rounded-lg', effectiveCollapsed && 'ml-auto')}
             aria-label={effectiveCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
             aria-expanded={!effectiveCollapsed}
           >
@@ -72,13 +83,14 @@ export function Sidebar({ isCollapsed = false, isMobileOpen = false, onToggle, p
         <nav className="flex-1 py-4 px-3 space-y-1 overflow-y-auto" role="navigation" aria-label="Main">
           <ul className="space-y-1" role="list">
             {navigation.map((item) => {
-              const isActive = location.pathname === item.href
+              const isActive = location.pathname === item.href || (item.href === '/dashboard' && location.pathname === '/')
               return (
                 <li key={item.name}>
                   <Link
                     to={item.href}
+                    onClick={onNavigate}
                     className={clsx(
-                      'flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-all duration-200',
+                      'flex items-center gap-3 px-3 py-3 rounded-lg text-sm font-medium transition-all duration-200',
                       isActive
                         ? 'bg-purple-600/20 text-purple-300'
                         : 'text-slate-300 hover:bg-slate-800/50 hover:text-white',
@@ -115,7 +127,7 @@ export function Sidebar({ isCollapsed = false, isMobileOpen = false, onToggle, p
               title={effectiveCollapsed ? 'Log out' : undefined}
               aria-label="Log out"
               className={clsx(
-                'flex w-full items-center gap-2.5 rounded-lg px-3 py-2.5 text-sm font-medium text-slate-300 transition hover:bg-slate-800/50 hover:text-white',
+                'flex w-full items-center gap-2.5 rounded-lg px-3 py-3 text-sm font-medium text-slate-300 transition hover:bg-slate-800/50 hover:text-white',
                 effectiveCollapsed && 'justify-center px-0'
               )}
             >

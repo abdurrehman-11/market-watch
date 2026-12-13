@@ -21,7 +21,7 @@ export function AIRecommendationPanel({ insights }: AIRecommendationPanelProps) 
           <div className="flex-shrink-0 w-12 h-12 rounded-lg bg-purple-100 dark:bg-purple-900/30 flex items-center justify-center">
             <Lightbulb className="w-6 h-6 text-purple-600 dark:text-purple-400" />
           </div>
-          <div className="flex-1">
+          <div className="flex-1 min-w-0">
             <h3 className="text-lg font-semibold text-purple-900 dark:text-purple-200">AI Recommendations</h3>
             <p className="mt-2 text-sm text-purple-700 dark:text-purple-300">
               No recommendations available yet. Run scans to collect competitor data and generate actionable insights.
@@ -56,15 +56,15 @@ export function AIRecommendationPanel({ insights }: AIRecommendationPanelProps) 
         <div className="flex-shrink-0 w-12 h-12 rounded-lg bg-purple-100 dark:bg-purple-900/30 flex items-center justify-center">
           <Sparkles className="w-6 h-6 text-purple-600 dark:text-purple-400" />
         </div>
-        <div className="flex-1">
-          <div className="flex items-center gap-2 mb-2">
+        <div className="flex-1 min-w-0">
+          <div className="flex flex-wrap items-center gap-2 mb-2">
             <h3 className="text-lg font-semibold text-purple-900 dark:text-purple-200">AI Recommendation</h3>
             <span className={`px-2 py-0.5 text-xs font-medium rounded-full ${severityClass}`}>
               {recommendation.severity.charAt(0).toUpperCase() + recommendation.severity.slice(1)} Priority
             </span>
           </div>
           <p className="text-purple-800 dark:text-purple-200 mb-4">{recommendation.description}</p>
-          <button className="inline-flex items-center gap-2 px-4 py-2 bg-purple-600 text-white text-sm font-medium rounded-lg hover:bg-purple-700 transition-colors">
+          <button className="inline-flex min-h-11 items-center gap-2 px-4 py-2 bg-purple-600 text-white text-sm font-medium rounded-lg hover:bg-purple-700 transition-colors">
             {recommendation.action}
             <ArrowRight className="w-4 h-4" />
           </button>

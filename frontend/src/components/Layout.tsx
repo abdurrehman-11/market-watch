@@ -20,6 +20,21 @@ export function Layout() {
     return () => window.removeEventListener('resize', handleResize)
   }, [])
 
+  // While the mobile drawer is open, lock background scroll and let Escape close it.
+  useEffect(() => {
+    if (!isMobileMenuOpen) return
+    const previousOverflow = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setIsMobileMenuOpen(false)
+    }
+    window.addEventListener('keydown', handleKeyDown)
+    return () => {
+      document.body.style.overflow = previousOverflow
+      window.removeEventListener('keydown', handleKeyDown)
+    }
+  }, [isMobileMenuOpen])
+
   const handleLogout = () => {
     logout()
     navigate('/login', { replace: true })
@@ -39,6 +54,7 @@ export function Layout() {
         isCollapsed={isSidebarCollapsed}
         isMobileOpen={isMobileMenuOpen}
         onToggle={toggleSidebar}
+        onNavigate={() => setIsMobileMenuOpen(false)}
         profileName={user?.name ?? 'Loading...'}
         profileEmail={user?.email ?? ''}
         onLogout={handleLogout}
@@ -46,7 +62,7 @@ export function Layout() {
       
       <div
         className={clsx(
-          'transition-all duration-300 min-h-screen',
+          'transition-all duration-300 min-h-screen w-full min-w-0',
           isSidebarCollapsed ? 'lg:pl-20' : 'lg:pl-64'
         )}
       >
@@ -54,15 +70,17 @@ export function Layout() {
           <div className="flex items-center justify-between h-16 px-4">
             <button
               onClick={toggleSidebar}
-              className="text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white p-2 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-700"
+              className="flex h-11 w-11 flex-shrink-0 items-center justify-center text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white rounded-lg hover:bg-slate-100 dark:hover:bg-slate-700"
               aria-label="Open menu"
+              aria-expanded={isMobileMenuOpen}
+              aria-controls="app-sidebar"
             >
-              <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 12h16M4 18h16" />
               </svg>
             </button>
-            <h1 className="text-xl font-bold text-slate-900 dark:text-slate-100">Market Watch</h1>
-            <div className="w-10" />
+            <h1 className="text-lg sm:text-xl font-bold text-slate-900 dark:text-slate-100 truncate">Market Watch</h1>
+            <div className="w-11 flex-shrink-0" />
           </div>
         </header>
 

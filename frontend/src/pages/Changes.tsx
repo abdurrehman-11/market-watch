@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react'
+import { useNavigate } from 'react-router-dom'
 import { 
   Loader2, 
   Activity, 
@@ -16,6 +17,7 @@ import { api, Change } from '../lib/api'
 import { EmptyState } from '../components/EmptyState'
 
 export default function Changes() {
+  const navigate = useNavigate()
   const [changes, setChanges] = useState<Change[]>([])
   const [isLoading, setIsLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
@@ -92,7 +94,7 @@ export default function Changes() {
           <AlertTriangle className="w-16 h-16 text-red-500 mx-auto mb-4" />
           <h2 className="text-xl font-semibold text-slate-900 dark:text-slate-100 mb-2">Failed to load changes</h2>
           <p className="text-slate-600 dark:text-slate-400 mb-4">{error}</p>
-          <button onClick={fetchData} className="px-4 py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700">
+          <button onClick={fetchData} className="min-h-11 px-5 py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700">
             <RefreshCw className="w-4 h-4 inline mr-2" /> Retry
           </button>
         </div>
@@ -102,29 +104,29 @@ export default function Changes() {
 
   return (
     <div className="max-w-7xl mx-auto py-6 px-4 sm:px-6 lg:px-8">
-      <div className="flex items-center justify-between mb-8">
-        <div>
-          <h1 className="text-3xl font-bold text-slate-900 dark:text-slate-100">Changes</h1>
+      <div className="flex flex-wrap items-center justify-between gap-4 mb-8">
+        <div className="min-w-0">
+          <h1 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-slate-100">Changes</h1>
           <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
             Track detected price and availability changes across competitors.
           </p>
         </div>
         <button
           onClick={fetchData}
-          className="flex items-center gap-2 px-4 py-2 bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 text-sm font-medium rounded-lg hover:bg-slate-200 dark:hover:bg-slate-600 transition-colors"
+          className="flex flex-shrink-0 items-center gap-2 min-h-11 px-4 py-2 bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 text-sm font-medium rounded-lg hover:bg-slate-200 dark:hover:bg-slate-600 transition-colors"
         >
           <Activity className="w-4 h-4" />
           Refresh
         </button>
       </div>
 
-      <div className="flex gap-2 mb-6">
+      <div className="flex flex-wrap gap-2 mb-6">
         {(['all', 'price', 'availability'] as const).map((f) => (
           <button
             key={f}
             onClick={() => setFilter(f)}
             className={clsx(
-              'px-4 py-2 text-sm font-medium rounded-lg transition-colors',
+              'min-h-11 px-4 py-2 text-sm font-medium rounded-lg transition-colors',
               filter === f
                 ? 'bg-purple-600 text-white'
                 : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-600'
@@ -144,13 +146,13 @@ export default function Changes() {
             : `No ${filter} changes match the current filter.`}
           action={changes.length === 0 ? {
             label: 'Run Scan',
-            onClick: () => {}, // Would need navigation to dashboard
+            onClick: () => navigate('/dashboard'),
           } : undefined}
         />
       ) : (
         <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-700 overflow-hidden">
           <div className="overflow-x-auto">
-            <table className="w-full">
+            <table className="w-full min-w-[720px]">
               <thead className="bg-slate-50 dark:bg-slate-800 border-b border-slate-200 dark:border-slate-700">
                 <tr>
                   <th className="text-left py-3 px-4 font-medium text-slate-500 dark:text-slate-400">Change</th>
@@ -168,8 +170,8 @@ export default function Changes() {
                         <div className="w-10 h-10 rounded-lg bg-slate-100 dark:bg-slate-800 flex items-center justify-center flex-shrink-0">
                           {getChangeIcon(change.field, change.old_value, change.new_value)}
                         </div>
-                        <div>
-                          <p className="font-medium text-slate-900 dark:text-slate-100">{getChangeDescription(change)}</p>
+                        <div className="min-w-0">
+                          <p className="font-medium text-slate-900 dark:text-slate-100 break-words">{getChangeDescription(change)}</p>
                           <p className="text-xs text-slate-500 dark:text-slate-400">Field: {change.field}</p>
                         </div>
                       </div>
@@ -189,7 +191,7 @@ export default function Changes() {
                           </div>
                         )}
                         {change.diff && (
-                          <p className="text-xs text-slate-500 dark:text-slate-400 font-mono bg-slate-50 dark:bg-slate-950 px-2 py-1 rounded">{change.diff}</p>
+                          <p className="text-xs text-slate-500 dark:text-slate-400 font-mono bg-slate-50 dark:bg-slate-950 px-2 py-1 rounded break-all">{change.diff}</p>
                         )}
                       </div>
                     </td>
@@ -201,7 +203,7 @@ export default function Changes() {
                         {change.field.charAt(0).toUpperCase() + change.field.slice(1)}
                       </span>
                     </td>
-                    <td className="py-4 px-4 text-slate-600 dark:text-slate-400">
+                    <td className="py-4 px-4 whitespace-nowrap text-slate-600 dark:text-slate-400">
                       {new Date(change.detected_at).toLocaleString()}
                     </td>
                     <td className="py-4 px-4">

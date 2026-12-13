@@ -10,6 +10,7 @@ import Settings from './pages/Settings'
 import NotFound from './pages/NotFound'
 import Login from './pages/Login'
 import Signup from './pages/Signup'
+import Landing from './pages/Landing'
 import { ThemeProvider } from './context/ThemeProvider'
 import { AuthProvider } from './context/AuthContext'
 import { useAuth } from './context/useAuth'
@@ -26,7 +27,7 @@ function PublicRoute({ children }: { children: ReactNode }) {
   const { isAuthenticated, isInitializing } = useAuth()
 
   if (isInitializing) return <AuthSplash />
-  if (isAuthenticated) return <Navigate to="/" replace />
+  if (isAuthenticated) return <Navigate to="/dashboard" replace />
   return <>{children}</>
 }
 
@@ -39,7 +40,28 @@ function ProtectedLayoutRoute() {
   return <Outlet />
 }
 
+// `/` is the public landing page. Signed-in visitors are sent straight to
+// the app at /dashboard so existing bookmarks to the home route keep
+// landing on the dashboard.
+function RootRoute() {
+  const { isAuthenticated, isInitializing } = useAuth()
+
+  if (isInitializing) return <AuthSplash />
+  if (isAuthenticated) return <Navigate to="/dashboard" replace />
+  return <Landing />
+}
+
 const router = createBrowserRouter([
+  {
+    path: '/',
+    element: <RootRoute />,
+    errorElement: <ErrorBoundary />,
+  },
+  {
+    path: '/landing',
+    element: <Landing />,
+    errorElement: <ErrorBoundary />,
+  },
   {
     path: '/login',
     element: (
@@ -63,7 +85,7 @@ const router = createBrowserRouter([
       {
         element: <Layout />,
         children: [
-          { path: '/', element: <Dashboard /> },
+          { path: '/dashboard', element: <Dashboard /> },
           { path: '/businesses', element: <Businesses /> },
           { path: '/competitors', element: <Competitors /> },
           { path: '/changes', element: <Changes /> },
